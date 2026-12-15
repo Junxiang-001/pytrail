@@ -22,14 +22,16 @@ const path = require("path");
 const WEB_ROOT = path.resolve(__dirname, '..');
 const WEB_ASSETS = new Set([
   'index.html', 'style.css', 'enhancements.css', 'dashboard-refresh.css', 'theme.css',
+  'design.css', 'content-flags.css', 'code-review.css', 'project.css',
   'dev-overlay.js', 'data-mindmap.js', 'data-content.js', 'data-memory.js',
-  'data-videos.js', 'data-lessons.js', 'dashboard.js', 'enhancements.js', 'backup.js',
-  'hd.js', 'app.js', 'pyexec.js', 'exercises-bank.js', 'exercises.js', 'lesson.js',
-  'review.js', 'method.js', 'fun.js',
+  'data-videos.js', 'data-lessons.js', 'data-review.js', 'data-project.js',
+  'dashboard.js', 'enhancements.js', 'backup.js', 'local-sync.js',
+  'hd.js', 'app.js', 'pyexec.js', 'exercises-bank.js', 'outdiff.js', 'exercises.js',
+  'sandbox.js', 'project.js', 'lesson.js', 'review.js', 'method.js', 'fun.js',
 ]);
 const WEB_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
-const VERSION = 2;
+const VERSION = 3;
 const SERVICE_NAME = 'python-learning-workbench';
 
 async function isWorkbenchRunning(base) {
@@ -139,10 +141,52 @@ function createApp(opts) {
     });
     res.end(body);
   }
+
+  /* ---------- 本机自动保存：学习记录/学习进度.json + 学习记录/笔记/*.md ---------- */
+  const dataDir = opts.dataDir || path.join(WEB_ROOT, "学习记录");
+  const stateFile = path.join(dataDir, "学习进度.json");
+  const notesDir = path.join(dataDir, "笔记");
+  const MAX_STATE_BODY = 16 * 1024 * 1024;   // 与手动导出的备份上限一致
+  const MAX_NOTE_BODY = 2 * 1024 * 1024;
+
+  function writeAtomic(file, data) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = file + "." + process.pid + ".tmp";
+    fs.writeFileSync(tmp, data);
+    fs.renameSync(tmp, file);
+  }
+  function readBody(req, limit) {
+    return new Promise((resolve, reject) => {
+      const chunks = [];
+      let size = 0, tooBig = false;
+      req.on("data", c => {
+        size += c.length;
+        if (size > limit) { tooBig = true; chunks.length = 0; }
+        else if (!tooBig) chunks.push(c);
+      });
+      req.on("end", () => {
+        if (tooBig) { const e = new Error("内容过大"); e.status = 413; return reject(e); }
+        resolve(Buffer.concat(chunks));
+      });
+      req.on("error", reject);
+    });
+  }
+  function parseJsonBody(req, limit) {
+    return readBody(req, limit).then(buf => {
+      try { return JSON.parse(buf.toString("utf8")); }
+      catch { const e = new Error("不是有效的 JSON"); e.status = 400; throw e; }
+    });
+  }
+  function noteFileFor(chapter, title) {
+    const safeTitle = String(title || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+    return path.join(notesDir, chapter + (safeTitle ? "-" + safeTitle : "") + ".md");
+  }
+
   function handler(req, res) {
     let u;
     try { u = new URL(req.url, "http://127.0.0.1"); } catch (e) { return sendJson(res, 400, { error: "bad url" }); }
-    if (u.pathname === '/ping' || u.pathname === '/stream') {
+    const isApi = u.pathname === '/api/state' || u.pathname === '/api/note';
+    if (u.pathname === '/ping' || u.pathname === '/stream' || isApi) {
       const host = `127.0.0.1:${req.socket.localPort}`;
       const origin = req.headers.origin;
       const site = req.headers['sec-fetch-site'];
@@ -150,7 +194,9 @@ function createApp(opts) {
           (site && site !== 'same-origin' && site !== 'none')) {
         return sendJson(res, 403, { error: '请从本机工作台访问' });
       }
-      if (req.method !== 'GET') return sendJson(res, 405, { error: '仅支持 GET' });
+      if ((u.pathname === '/ping' || u.pathname === '/stream') && req.method !== 'GET') {
+        return sendJson(res, 405, { error: '仅支持 GET' });
+      }
     }
     if (u.pathname === '/ping') return sendJson(res, 200, { ok: true, service: SERVICE_NAME, version: VERSION, login: !!currentCookie() });
     if (u.pathname === "/stream") {
@@ -160,6 +206,45 @@ function createApp(opts) {
       streamFor(bvid, page)
         .then(d => sendJson(res, 200, d))
         .catch(e => sendJson(res, e.status || 502, { error: String(e && e.message || e) }));
+      return;
+    }
+    if (u.pathname === "/api/state") {
+      if (req.method === "GET") {
+        try {
+          const data = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+          return sendJson(res, 200, { ok: true, exists: true, savedAt: data.savedAt || 0, backup: data.backup });
+        } catch (e) {
+          if (e && e.code === "ENOENT") return sendJson(res, 200, { ok: true, exists: false });
+          return sendJson(res, 500, { error: "本机学习记录读取失败" });
+        }
+      }
+      if (req.method !== "POST") return sendJson(res, 405, { error: "仅支持 GET / POST" });
+      parseJsonBody(req, MAX_STATE_BODY).then(body => {
+        const backup = body && body.backup;
+        if (!backup || typeof backup !== "object" || Array.isArray(backup) || backup.app !== "python-study-workbench") {
+          return sendJson(res, 400, { error: "备份格式不符" });
+        }
+        const savedAt = Date.now();
+        writeAtomic(stateFile, JSON.stringify({ app: "python-study-workbench", savedAt, backup }));
+        sendJson(res, 200, { ok: true, savedAt });
+      }).catch(e => sendJson(res, e.status || 500, { error: String(e && e.message || e) }));
+      return;
+    }
+    if (u.pathname === "/api/note") {
+      if (req.method !== "POST") return sendJson(res, 405, { error: "仅支持 POST" });
+      parseJsonBody(req, MAX_NOTE_BODY).then(body => {
+        const chapter = body && body.chapter;
+        if (typeof chapter !== "string" || !/^ch\d{2}$/.test(chapter)) return sendJson(res, 400, { error: "chapter 不合法" });
+        if (typeof body.content !== "string") return sendJson(res, 400, { error: "content 必须是文本" });
+        const file = noteFileFor(chapter, body.title);
+        if (!path.resolve(file).startsWith(path.resolve(notesDir) + path.sep)) return sendJson(res, 400, { error: "文件名不合法" });
+        if (!body.content.trim()) {
+          try { fs.unlinkSync(file); } catch (e) { if (e && e.code !== "ENOENT") throw e; }
+          return sendJson(res, 200, { ok: true, removed: true });
+        }
+        writeAtomic(file, body.content);
+        sendJson(res, 200, { ok: true, file: path.relative(dataDir, file).split(path.sep).join("/") });
+      }).catch(e => sendJson(res, e.status || 500, { error: String(e && e.message || e) }));
       return;
     }
     const asset = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);

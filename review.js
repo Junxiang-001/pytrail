@@ -17,6 +17,7 @@
   const CARDS = [
     { id: "c01a", ch: "ch01", topic: "print / input", front: "print() 和 input() 分别干什么？input() 拿回来的东西是什么类型？", back: "print() 把内容显示到屏幕；input() 让程序暂停等你输入，拿回来的永远是**字符串**，要算数必须先 int() 或 float() 转换。" },
     { id: "c01b", ch: "ch01", topic: "缩进", front: "Python 靠什么划分代码块？缩进一般是几个空格？", back: "靠**缩进**（不是大括号）。约定 4 个空格。同一个块里的行必须严格对齐，混用 Tab 和空格会报 IndentationError。" },
+    { id: "c01c", ch: "ch01", topic: "报错与注释", front: "代码报错了，先看哪三样？注释用什么符号？", back: "先看最后一行的错误类型和消息，再看行号，最后从离报错最近的自己那行查起。注释用 #，从 # 到行尾都不执行；注释只给人看，不改变程序行为。" },
     { id: "c02a", ch: "ch02", topic: "赋值", front: "x = x + 1 该怎么读？和数学里的 x + 1 = 3 有什么区别？", back: "读作「把 x 现在的值加 1，再赋回给 x」。= 是赋值动作，不是等式求解；数学里是解方程，代码里是更新变量。" },
     { id: "c02b", ch: "ch02", topic: "= 与 ==", front: "赋值和判断相等分别用哪个符号？", back: "一个等号 `=` 是赋值（贴标签），两个等号 `==` 是判断（问「一样吗」）。这是零基础最常见的错误来源。" },
     { id: "c02c", ch: "ch02", topic: "浮点误差", front: "print(0.1 + 0.2 == 0.3) 输出什么？为什么？", back: "输出 `False`。计算机用二进制存小数，0.1 和 0.2 都存不精确，加起来是 0.30000000000000004。算钱用 decimal 或先转成整数（按分算）。" },
@@ -27,6 +28,7 @@
     { id: "c03c", ch: "ch03", topic: "格式化小数", front: "f-string 里怎么把一个 float 保留两位小数？", back: "f\"{score:.2f}\" → 95.57。冒号后面是格式说明：.2f = 小数点后 2 位的定点数。百分数用 {x:.1%}。" },
     { id: "c04a", ch: "ch04", topic: "分支", front: "if / elif / else 的判断顺序是怎样的？", back: "从上往下逐个判断，命中一个就执行它那一块、然后跳出整条链，后面的条件**完全不看**。所以顺序很重要：先判断范围窄的。" },
     { id: "c04b", ch: "ch04", topic: "语法易错", front: "写 if 最容易漏掉哪两样东西？", back: "条件后面的**英文冒号** `:`，以及下一行的**缩进**。少了任何一个都是 SyntaxError。" },
+    { id: "c04c", ch: "ch04", topic: "组合条件", front: "and / or / not 分别什么意思？混用时要注意什么？", back: "and 两边都真才真；or 至少一边真就真；not 取反。比较可以连写 0 <= x < 100。and 比 or 优先级高，混用时加括号最稳。" },
     { id: "c05a", ch: "ch05", topic: "range", front: "range(1, 10, 2) 会产生哪些数？range 含头含尾？", back: "1, 3, 5, 7, 9。含头不含尾（不含 10）。三个参数是 起点、终点（不含）、步长。" },
     { id: "c05b", ch: "ch05", topic: "break / continue", front: "break 和 continue 的区别？", back: "break 直接结束整个循环；continue 只跳过本轮剩下的代码，继续下一轮。（记：break 是退赛，continue 是系鞋带继续跑）" },
     { id: "c05c", ch: "ch05", topic: "死循环", front: "while 写成死循环了，怎么停下来？写 while 时怎么预防？", back: "终端里按 Ctrl+C 强制中断。预防：写 while 时**先写让条件变假的那一行**（比如 i += 1），再写循环体。" },
@@ -48,10 +50,20 @@
     { id: "c10b", ch: "ch10", topic: "with", front: "为什么推荐 with open(...) as f: 而不是 f = open(...)？", back: "with 保证离开代码块时自动 close，即使中间报错也关。手动 open 忘 close 会占着文件，Windows 上会导致文件删不掉。" },
     { id: "c10c", ch: "ch10", topic: "编码", front: "读写文本文件为什么要写 encoding=\"utf-8\"？", back: "Windows 中文版默认 GBK，Linux/Mac 默认 UTF-8。不指定就「在我电脑上好好的，到你那就乱码」。规则：永远显式写 utf-8。" },
     { id: "c11a", ch: "ch11", topic: "异常", front: "try / except / else / finally 四个块分别在什么时候执行？", back: "try 里放可能出错的代码；except 捕到对应异常时执行；else 在 try 没出错时执行；finally 无论成功失败都执行（收尾用）。" },
+    { id: "c11b", ch: "ch11", topic: "模块与包", front: "模块、包和 if __name__ == \"__main__\" 分别是什么？", back: "一个 .py 文件就是一个模块；包是带 __init__.py 的目录。if __name__ == \"__main__\": 下面的代码只在直接运行这个文件时执行，被 import 时不执行。浏览器子集不导入本地文件，但这个约定要懂。" },
+    { id: "c11c", ch: "ch11", topic: "raise 与自定义异常", front: "怎么主动抛异常？为什么不要写裸 except？", back: "raise ValueError(\"金额不能为负\") 主动抛；自定义异常写 class MyError(Exception): pass。裸 except: 会连拼写错误、Ctrl+C 都吞掉，至少写 except ValueError: 或 except Exception as e: 并记录。finally 不管有没有异常都会执行。" },
     { id: "c12a", ch: "ch12", topic: "类", front: "__init__ 什么时候执行？self 到底是什么？", back: "__init__ 在创建对象时自动执行，用来初始化属性。self 就是「这个对象自己」，实例方法的第一个参数固定是它，调用时不用手写。" },
+    { id: "c12b", ch: "ch12", topic: "类属性与实例属性", front: "类属性和实例属性有什么区别？改写类属性会怎样？", back: "类属性写在 class 体里、所有实例共享；实例属性在 __init__ 里用 self.x 绑定、各实例独立。通过实例给同名属性赋值会在该实例上新建实例属性；但修改可变的类属性（如列表 append）会影响所有实例，所以可变默认值别放类属性。" },
+    { id: "c12c", ch: "ch12", topic: "__str__ 与 __repr__", front: "__str__ 和 __repr__ 都给谁看？只写 __repr__ 会怎样？", back: "__str__ 给人看（print、str()）；__repr__ 给开发者看（交互环境、调试、容器展示），理想上应能看出如何重建这个对象。没有 __str__ 时 print 会退回 __repr__。" },
     { id: "c13a", ch: "ch13", topic: "继承", front: "继承怎么写？「重写」是什么意思？", back: "class 子类(父类): 就继承了父类的属性和方法。重写 = 在子类里定义同名方法覆盖父类的行为，还可以用 super() 调用父类原版。" },
+    { id: "c13b", ch: "ch13", topic: "多态与鸭子类型", front: "什么是多态？「鸭子类型」又是什么意思？", back: "同一个调用写法，对不同对象得到不同行为：dog.speak() 和 cat.speak() 各说各的。鸭子类型更进一步：不要求继承同一个父类，只要实现了同名方法就能一样调用——「走起来像鸭子、叫起来像鸭子，就把它当鸭子」。" },
+    { id: "c13c", ch: "ch13", topic: "继承还是组合", front: "super() 和 MRO 是什么？什么时候用组合而不是继承？", back: "单继承时按方法解析顺序（MRO）向上查找，super() 调用父类的下一个实现。is-a（员工是人）用继承，has-a（报表有表头）用组合；优先组合，继承层级越浅越好维护。" },
     { id: "c14a", ch: "ch14", topic: "装饰器", front: "装饰器一句话说是什么？", back: "一个「接收函数、返回新函数」的函数，用来在不改原函数代码的前提下加功能（计时、日志、权限）。写在函数上用 @名字。" },
+    { id: "c14b", ch: "ch14", topic: "闭包", front: "闭包怎么形成？循环里建闭包有什么坑？", back: "内层函数引用了外层函数的局部变量，外层把内层函数返回出去，变量就被「记住」了。循环里用 lambda 建闭包会延迟绑定，最后都看到循环结束后的值；用默认参数 fn=lambda x, i=i: i 固定当时的值。" },
+    { id: "c14c", ch: "ch14", topic: "带参数的装饰器", front: "带参数的装饰器为什么多一层函数？functools.wraps 干什么用？", back: "@logger(\"INFO\") 先执行 logger(\"INFO\") 得到一个装饰器，再拿它去装饰函数，所以写三层：logger(prefix) → deco(fn) → wrapper。wrapper 里调用 fn 之前或之后加功能，并用 @functools.wraps(fn) 保留原函数的 __name__ 和文档。" },
     { id: "c15a", ch: "ch15", topic: "正则", front: "正则里 \\d、\\w、\\s 分别匹配什么？", back: "\\d 数字 0-9；\\w 字母数字下划线；\\s 空白字符（空格、换行、Tab）。加量词：+ 一个或多个，* 零个或多个，? 零个或一个。" },
+    { id: "c15b", ch: "ch15", topic: "贪婪匹配与查找函数", front: "正则的贪婪和非贪婪怎么区分？search 和 match 差在哪？", back: "`.*` 是贪婪，尽量多匹配；`.*?` 是非贪婪，尽量少匹配。match 只从字符串开头匹配；search 在任意位置找第一处；findall 找回所有匹配项。浏览器子集没有 re，这些要在本机 Python 里练。" },
+    { id: "c15c", ch: "ch15", topic: "分组与转义", front: "正则里的圆括号、方括号和点号分别是什么？用户输入要做正则时怎么办？", back: "圆括号 () 是捕获分组，findall 只返回分组里的内容；(?:...) 是非捕获分组。方括号 [] 是字符集合，如 [\\w.-]+ 表示字母数字下划线点横线之一。点号 . 匹配换行以外的任意字符。用户输入里可能带 . * ? 等符号，先用 re.escape() 转义再拼进正则。" },
 
     /* ---------- ch16 数据库 SQL 入门 ---------- */
     { id: "c16a", ch: "ch16", topic: "SQL 四类语句", front: "SQL 里查、增、改、删分别用什么关键字？", back: "查 SELECT、增 INSERT、改 UPDATE、删 DELETE。前三个都常带 WHERE 限定范围，**删和改漏了 WHERE 就是全表操作**——这是最贵的新手失误。" },
@@ -61,6 +73,7 @@
     /* ---------- ch17 数据可视化 ---------- */
     { id: "c17a", ch: "ch17", topic: "画图流程", front: "用 matplotlib 画一张图的基本三步是什么？", back: "① 准备数据（通常是列表或 DataFrame 的列）；② 调绘图函数（plt.plot / plt.bar / plt.scatter）；③ plt.show() 显示。不调 show() 在脚本里什么都不出来。" },
     { id: "c17b", ch: "ch17", topic: "中文乱码", front: "matplotlib 画图时中文显示成方块，怎么解决？", back: "默认字体不含中文。设置 plt.rcParams[\"font.sans-serif\"] = [\"SimHei\"]（Windows）并配 plt.rcParams[\"axes.unicode_minus\"] = False 解决负号显示问题。字体名要按自己系统里真实装的写。" },
+    { id: "c17c", ch: "ch17", topic: "图表可读性", front: "画图时怎么给坐标轴和图加标签？保存图片用什么函数？", back: "plt.xlabel(\"月份\")、plt.ylabel(\"金额\")、plt.title(\"季度趋势\")、plt.legend() 加图例；plt.savefig(\"chart.png\") 保存（放在 show() 之前），plt.show() 显示。没有标签的图别人看不懂，自己过一个月也看不懂。浏览器子集只输出文本图，真实图表在本机用 matplotlib 跑。" },
 
     /* ---------- ch18 综合实战 ---------- */
     { id: "c18a", ch: "ch18", topic: "项目拆分", front: "拿到一个「做个 XX 小工具」的需求，第一步该干什么？", back: "先把需求拆成**能独立验证的小步骤**（读数据 → 处理 → 输出），每步写完立刻跑一遍确认。不要一口气写 300 行再运行——错了根本不知道错在哪一步。" },
@@ -314,11 +327,26 @@
     let sessionGrades = { again: 0, hard: 0, good: 0 };
 
     function loadState() {
-      try { return JSON.parse(localStorage.getItem(STORE_KEY)) || { states: {} }; }
-      catch { return { states: {} }; }
+      // 优先复用 app.js 的主 store：它和页面其他模块共用同一份内存对象，
+      // 不然 app.js 的 save() 会用旧 store 覆盖掉刚写进去的复习记录。
+      const main = window.__wbStore;
+      if (main && typeof main === "object" && !Array.isArray(main)) {
+        main.states = main.states && typeof main.states === "object" && !Array.isArray(main.states) ? main.states : {};
+        return main;
+      }
+      try {
+        // 从未评过卡时，旧备份中的复习记录是空对象。
+        const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+        if (saved && typeof saved === "object" && saved.states && typeof saved.states === "object" && !Array.isArray(saved.states)) return saved;
+      } catch { /* 首次使用或存储不可用 */ }
+      return { states: {} };
     }
     function persist() {
-      state.states ??= {};
+      state.states = state.states && typeof state.states === "object" && !Array.isArray(state.states) ? state.states : {};
+      if (state === window.__wbStore && typeof save === "function") {
+        save();
+        return;
+      }
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* 隐私模式 */ }
     }
 
@@ -408,9 +436,8 @@
       /* 错题卡是多行文本（含题目要求），普通卡是一句话——都按多行保留换行 */
       frontEl.innerHTML = mdLite(card.front).replace(/\n/g, "<br>");
       backTextEl.innerHTML = mdLite(card.back).replace(/\n/g, "<br>");
-      backEl.hidden = true;
+      unreveal();
       answerEl.value = "";
-      answerEl.hidden = false;
       answerEl.focus();
 
       // 下次间隔预览
@@ -447,6 +474,8 @@
       if (!card) return;
       const prev = state.states[card.id] || newState();
       state.states[card.id] = nextState(prev, grade, today);
+      state.reviewStats ??= { again: 0, hard: 0, good: 0 };
+      state.reviewStats[grade] = (state.reviewStats[grade] || 0) + 1;
       persist();
       sessionCount++;
       sessionGrades[grade]++;
@@ -455,6 +484,7 @@
 
       /* 错题卡评「熟了」= 这道题在错题本里毕业了：从练习场进度里清掉 inWrongBook，
        * 这样它不会再生成新的复习卡。评「勉强/忘了」则继续留在错题本里。 */
+      let graduated = false;
       if (card.fromExercise && grade === "good") {
         try {
           const prog = JSON.parse(localStorage.getItem(EX_PROGRESS_KEY)) || {};
@@ -465,7 +495,7 @@
             if (typeof toast === "function") {
               toast(`「${card.topic.replace(/^错题 · /, "")}」从错题本毕业了`);
             }
-            window.dispatchEvent(new CustomEvent("wb-wrongbook-changed"));
+            graduated = true;
           }
         } catch { /* 隐私模式下写不了，不影响本次复习 */ }
       }
@@ -476,11 +506,15 @@
         queue.splice(at, 0, card);
       }
       pos++;
-      refreshStats();
+      // 先推进游标，再通知错题本。同步移除旧卡时不能跳过下一张。
+      if (graduated) window.dispatchEvent(new CustomEvent("wb-wrongbook-changed"));
+      else refreshStats();
       if (grade === "good" && sessionCount % 5 === 0 && typeof addXP === "function") {
         addXP(6, "复习卡");
       }
       renderCard();
+      // 同步首页「学习体检」与今日目标：复习记住率刚变了，不能等刷新页面才显示。
+      window.dispatchEvent(new CustomEvent("wb-progress"));
     }
 
     root.querySelector(".rv-grades")?.addEventListener("click", e => {
@@ -495,8 +529,9 @@
     document.addEventListener("keydown", e => {
       const view = document.getElementById("view-review");
       if (!view || !view.classList.contains("active")) return;
-      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !(e.key === "Escape")) {
-        if (e.key === "Escape") { e.target.blur(); return; }
+      // 输入框里只处理 Esc 退出编辑；空格和 1/2/3 留给用户自己打字。
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) {
+        if (e.key === "Escape") e.target.blur();
         return;
       }
       if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); revealBtn.click(); }
@@ -507,28 +542,24 @@
       }
     });
 
-    /* 练习场新添了错题 → 把新错题卡插进队列。
-     * 不能整队重排：学员正看着的那张卡会突然消失。
-     * 做法：只补「队列里还没有、且今天该复习」的错题卡，插在当前卡之后；
-     * 如果这一轮还没开始（或已经走完），直接重开一轮，让错题卡排在最前面。 */
+    // 订正后删掉待复习的错题卡（包括本轮的重复卡），保留已经看过的历史和正在写的答案。
     function syncWrongCards() {
       const wrong = currentWrongCards();
-      if (!wrong.length) { refreshStats(); return; }
-      const st = state.states;
-      const wanted = wrong.filter(c => !st[c.id] || isDue(st[c.id], today));
-      if (!wanted.length) { refreshStats(); return; }
-
+      const active = new Set(wrong.map(c => c.id));
+      const current = queue[pos];
+      queue = queue.filter((card, i) => i < pos || !card.fromExercise || active.has(card.id));
       const inQueue = new Set(queue.map(c => c.id));
-      const missing = wanted.filter(c => !inQueue.has(c.id));
-      if (!missing.length) { refreshStats(); return; }
-
-      const notStarted = cardEl.hidden || pos >= queue.length || (pos === 0 && sessionCount === 0);
-      if (notStarted) { startSession(); return; }
-
-      /* 插在当前卡之后，学员正在看的那张不动 */
-      queue.splice(pos + 1, 0, ...missing);
-      idxEl.textContent = `第 ${pos + 1} / ${queue.length} 张`;
+      const missing = wrong.filter(c => !inQueue.has(c.id) &&
+        (!state.states[c.id] || isDue(state.states[c.id], today)));
       refreshStats();
+      if (missing.length && (cardEl.hidden || pos >= queue.length ||
+          (pos === 0 && !sessionCount && !answerEl.value && backEl.hidden))) {
+        startSession();
+        return;
+      }
+      if (missing.length) queue.splice(pos + 1, 0, ...missing);
+      if (current !== queue[pos]) renderCard();
+      else if (current) idxEl.textContent = `第 ${pos + 1} / ${queue.length} 张`;
     }
 
     window.addEventListener("wb-wrongbook-changed", syncWrongCards);

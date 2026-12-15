@@ -1,5 +1,6 @@
 /* 互动课堂内容校验：
  *   node tools/check-lessons.cjs                 → 校验生成后的 data-lessons.js（18 章全覆盖）
+ *   node tools/check-lessons.cjs --python        → 再用本机 Python 对照所有已发布示例
  *   node tools/check-lessons.cjs part1.json      → 只校验某个 JSON 草稿分片（子集即可）
  * 每一步的代码都真的喂给浏览器解释器跑一遍：必须运行成功、输出与 out 逐字一致、有执行轨迹。
  * 这是「三重同步反馈」不撒谎的底线：动画来自真实轨迹，预期输出来自真实运行。
@@ -16,7 +17,23 @@ vm.runInContext(fs.readFileSync(path.join(root, 'pyexec.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'data-content.js'), 'utf8'), ctx);
 const ALL_CH = vm.runInContext('CHAPTERS.map(c => c.id)', ctx);
 
-const arg = process.argv[2];
+// 可选的独立核对。只执行随项目发布的课堂示例，草稿默认仍用浏览器解释器检查。
+const comparePython = process.argv.includes('--python');
+const python = process.env.REAL_PY || 'python';
+function checkPython(ch, i, step) {
+  const input = (step.inputs || []).map(value => value + '\n').join('');
+  const result = require('node:child_process').spawnSync(python, ['-X', 'utf8', '-c', step.code], {
+    encoding: 'utf8', input, timeout: 8000,
+    env: { ...process.env, PYTHONHASHSEED: process.env.PYTHONHASHSEED || '1' }
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) return err(ch, i, `本机 Python 执行失败 ${result.stderr.trim()}`);
+  const output = result.stdout.replace(/\r\n/g, '\n').replace(/\n$/, '');
+  if (output !== step.out) err(ch, i, `本机 Python 输出不符\n    预期 ${JSON.stringify(step.out)}\n    实际 ${JSON.stringify(output)}`);
+}
+
+const arg = process.argv.slice(2).find(value => value !== '--python');
+if (arg && comparePython) throw new Error('--python 仅用于合并后的课堂数据');
 let lessons, label, requireAll;
 if (arg) {
   const file = path.resolve(root, arg);
@@ -84,6 +101,7 @@ for (const ch of ids) {
     if (r.stdout !== s.out) {
       err(ch, i, `输出不符\n    预期: ${JSON.stringify(s.out)}\n    实际: ${JSON.stringify(r.stdout)}`);
     }
+    if (comparePython) checkPython(ch, i, s);
     if (!r.trace || !r.trace.length) err(ch, i, '无执行轨迹（回放会失效）');
   });
 }
@@ -93,4 +111,4 @@ if (errors.length) {
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
-console.log(`✓ ${label} 校验通过：${ids.length} 章 / ${stepCount} 步 / ${askCount} 个预测问答，全部代码真实运行成功且输出逐字一致`);
+console.log(`✓ ${label} 校验通过：${ids.length} 章 / ${stepCount} 步 / ${askCount} 个预测问答，${comparePython ? '浏览器解释器与本机 Python' : '浏览器解释器'}运行成功且输出逐字一致`);

@@ -9,6 +9,8 @@ function loadStore() {
   catch { return {}; }
 }
 function save() {
+  if (restoringBackup) return;
+  store.updatedAt = Date.now();   // 本机自动保存用它判断哪份记录更新
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
   catch { toast("保存失败：浏览器存储不可用"); }
 }
@@ -28,6 +30,7 @@ store.welcomeSeen ??= false; // 欢迎模态框
 store.shownTips ??= [];   // 已显示的提示
 store.skipTips ??= false; // 跳过所有提示
 store.soundEnabled ??= true; // 音效开关
+store.sideTab ??= "notes";  // 右栏当前标签：videos | memory | notes
 let restoringBackup = false; // 导入后刷新前，禁止旧页面状态再次写回
 
 function todayStr() {
@@ -188,14 +191,16 @@ const ACHIEVEMENTS = {
 const moreBtn = () => document.getElementById("tabMoreBtn");
 const moreMenu = () => document.getElementById("tabMoreMenu");
 const inMoreMenu = el => !!(el && el.closest && el.closest(".tab-more-menu"));
-const MORE_TITLE = "思维导图、学习路线、速查表、番茄钟、环境指南、资源导航、成就墙、方法";
+const MORE_TITLE = "更多功能：思维导图、实战项目、学习路线、速查表、番茄钟、环境指南、资源导航、成就墙、方法";
 /* :focus-visible 用来区分「键盘来的焦点」和「鼠标点出来的焦点」；个别环境不认这个伪类，当作否 */
 const focusVisible = el => { try { return !!el && el.matches(":focus-visible"); } catch { return false; } };
 function positionMoreMenu() {
   const menu = moreMenu(), btn = moreBtn(), bar = btn && btn.closest(".topbar");
   if (!menu || !btn || !bar) return;
-  if (window.innerWidth <= 720) { menu.style.left = ""; return; }   // 窄屏：整行铺满，交给 CSS
   const b = btn.getBoundingClientRect(), t = bar.getBoundingClientRect();
+  /* 顶栏换行变高时 top:100% 会把菜单甩到两行下面；跟着「更多」按钮的下沿走，永远贴着它 */
+  menu.style.top = Math.round(b.bottom - t.top) + "px";
+  if (window.innerWidth <= 720) { menu.style.left = ""; return; }   // 窄屏：整行铺满，交给 CSS
   const w = menu.offsetWidth || 300;
   const left = Math.max(8, Math.min(b.right - w, window.innerWidth - w - 8));
   menu.style.left = Math.round(left - t.left) + "px";
@@ -245,13 +250,15 @@ function activateView(name, updateHash = true) {
   $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
   if (updateHash && location.hash !== "#" + name) location.hash = name;
   if (name === "map") requestAnimationFrame(() => { if (!mapInited) initMapView(); });
+  if (name === "allnotes") renderAllNotes();
   /* 收在菜单里的视图：按钮上显示它的名字（「更多 ▾」→「速查表 ▾」），让人知道自己身在何处；
    * 滚动与键盘焦点都落到「更多」按钮上——菜单项这时已经看不见了。 */
   const more = moreBtn();
   if (more) {
     const label = inMore ? (btn.dataset.label || btn.textContent.trim()) : "更多";
     more.innerHTML = `${esc(label)} <span class="tm-caret" aria-hidden="true">▾</span>`;
-    more.title = inMore ? `当前在「${label}」，点这里切换其他功能` : MORE_TITLE;
+    /* 不用 title：浏览器原生提示框会盖在顶栏上、被视口上沿裁掉半行；可访问名放 aria-label */
+    more.setAttribute("aria-label", inMore ? `当前在「${label}」，点这里切换其他功能` : MORE_TITLE);
     if (inMore && focusVisible(btn)) more.focus({ preventScroll: true });
   }
   const anchor = inMore ? more : btn;
@@ -515,6 +522,32 @@ $("#chapterNav").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-ch]");
   if (btn) { flushNote(); curChapter = btn.dataset.ch; loadChapter(); }
 });
+
+/* ================= 右栏标签页（视频 / 记忆包 / 笔记） =================
+ * 三个面板叠在一列时，笔记被视频清单挤到视口底部只剩几行高。
+ * 改成三选一：一次只显示一项，当前项独占整栏高度。选择记在 store.sideTab。 */
+const SIDE_TABS = ["videos", "memory", "notes"];
+function setSideTab(name, { focus = false, persist = true } = {}) {
+  if (!SIDE_TABS.includes(name)) name = "notes";
+  store.sideTab = name;
+  $$(".side-tab").forEach(btn => {
+    const on = btn.dataset.side === name;
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+    btn.tabIndex = on ? 0 : -1;
+    if (on && focus) btn.focus();
+  });
+  $$(".side-panel").forEach(panel => { panel.hidden = panel.id !== `sidePanel${name[0].toUpperCase()}${name.slice(1)}`; });
+  if (persist) save();
+}
+$$(".side-tab").forEach((btn, i, all) => {
+  btn.addEventListener("click", () => setSideTab(btn.dataset.side));
+  btn.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const next = all[(i + (e.key === "ArrowRight" ? 1 : all.length - 1)) % all.length];
+    setSideTab(next.dataset.side, { focus: true });
+  });
+});
 function loadChapter() {
   closeTheater();
   const ch = CHAPTERS.find(c => c.id === curChapter);
@@ -527,6 +560,7 @@ function loadChapter() {
   renderMemoryPack(ch.id);
   renderChapterGuide(ch);
   if (window.__wbRenderLesson) window.__wbRenderLesson(ch.id);
+  if (window.__wbRenderLocalWork) window.__wbRenderLocalWork(ch.id);
   renderChapterVideos(ch.id);
   const saved = store.notes[ch.id];
   $("#noteArea").value = saved !== undefined ? saved : ch.template;
@@ -562,6 +596,8 @@ function flushNote() {
   const t = new Date().toTimeString().slice(0, 8);
   $("#saveStatus").textContent = `已自动保存 ${t}`;
   $("#saveStatus").classList.add("saved");
+  const chNow = CHAPTERS.find(c => c.id === curChapter);
+  if (window.__wbLocalSync) window.__wbLocalSync.pushNote(curChapter, chNow ? chNow.title : "", store.notes[curChapter]);
   if (theater.open) {
     $("#vtSaveStatus").textContent = `已自动保存 ${t}`;
     $("#vtSaveStatus").classList.add("saved");
@@ -752,6 +788,7 @@ function renderChapterVideos(chId) {
   const totalSec = cv.pages.reduce((s, p) => s + p.d, 0);
   const coreCount = cv.pages.filter(p => !p.opt).length;
   const optCount = cv.pages.length - coreCount;
+  const hasLater = cv.pages.some(p => p.later);
 
   /* 整个视频区在本产品里是「选学加餐」（课堂才是主线），所以头部不再写「N 节必修」——
    * 那是课程自己的划分，放在这里会让人以为视频是必须看完的任务。课程内的划分改叫「主课 / 拓展」。 */
@@ -763,7 +800,9 @@ function renderChapterVideos(chId) {
       <a class="btn small" href="${bilibiliUrl(curBvid, curPage)}" target="_blank" rel="noopener">去 B 站看高清 ↗</a>
       <button class="btn small" id="cvToggle" type="button">${open ? "收起视频" : "▶ 开始看"}</button>
     </div>
-  </div>`;
+  </div>` +
+  /* 第 1 章的安装 / PyCharm 分P容易和「不用装任何东西」打架：明说它们不影响现在继续学 */
+  (hasLater ? `<p class="cv-setup-note">标着「本机安装」的几节，讲的是在电脑上装 Python / PyCharm。不装也能学——互动课堂和练习场都在浏览器里跑；想在本机用 PyCharm 时再回来看。</p>` : "");
 
   if (open) {
     if (!theater.open) {
@@ -776,7 +815,7 @@ function renderChapterVideos(chId) {
     html += `<div class="cv-playlist">` + cv.pages.map(p => {
       const active = !extra && p.p === curPage;
       return `<button class="cv-item${active ? " active" : ""}${p.opt ? " opt" : ""}" data-page="${p.p}" type="button" title="${esc(p.t)}">
-        <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "拓展 · " : ""}${fmtDur(p.d)}</span>
+        <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "拓展 · " : ""}${p.later ? "本机安装 · " : ""}${fmtDur(p.d)}</span>
       </button>`;
     }).join("") + `</div>`;
     if (cv.extras && cv.extras.length) {
@@ -867,7 +906,7 @@ function renderTheater() {
   let html = cv.pages.map(p => {
     const active = !extra && p.p === page;
     return `<button class="vt-item${active ? " active" : ""}${p.opt ? " opt" : ""}" data-page="${p.p}" type="button" title="${esc(p.t)}">
-      <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "拓展 · " : ""}${fmtDur(p.d)}</span>
+      <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "拓展 · " : ""}${p.later ? "本机安装 · " : ""}${fmtDur(p.d)}</span>
     </button>`;
   }).join("");
   if (extra) html += `<button class="vt-item" id="vtBackMain" type="button">↩ 回到主课程</button>`;
@@ -1012,18 +1051,21 @@ function renderChapterGuide(ch) {
     } else if (act === "memory") {
       store.mpOpen ??= {};
       const firstOpen = !store.mpOpen[ch.id] && !store.mpSeen[ch.id];
+      setSideTab("memory");
       store.mpOpen[ch.id] = true;
       store.mpSeen[ch.id] = true;
       markToday(); save();
       if (firstOpen && typeof addXP === "function") addXP(5, "首次展开本章记忆包");
       renderMemoryPack(ch.id);
       renderChapterGuide(ch);
-      $("#memoryPack")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      $(".note-side")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } else if (act === "practice") {
       activateView("practice");
       if (stats.firstId && window.__wbOpenExercise) window.__wbOpenExercise(stats.firstId);
     } else if (act === "note") {
-      $("#noteArea")?.focus();
+      setSideTab("notes");
+      $(".note-side")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setTimeout(() => { const ta = $("#noteArea"); if (ta) ta.focus(); }, 30);
     }
   }));
 }
@@ -1035,6 +1077,73 @@ window.addEventListener("wb-progress", () => {
   if (typeof updateDailyGoalsDisplay === "function") updateDailyGoalsDisplay();
   if (typeof updateDashboard === "function") updateDashboard();
 });
+
+/* ================= 全部笔记 =================
+ * 一处看所有写过的笔记（原先只能一章一章点开）。默认按更新时间倒序，也可按章节顺序；
+ * 搜索同时匹配章节名、章节主题和笔记正文。 */
+function noteCharCount(text) { return String(text || "").replace(/\s+/g, "").length; }
+function renderAllNotes() {
+  const list = $("#allNotesList"), meta = $("#allNotesMeta");
+  if (!list || !meta) return;
+  const q = ($("#allNotesSearch")?.value || "").trim().toLowerCase();
+  const byChapter = !!$("#allNotesByChapter")?.checked;
+  const all = CHAPTERS.filter(ch => String((store.notes || {})[ch.id] || "").trim().length > 0)
+    .map(ch => ({ ch, text: store.notes[ch.id], date: (store.noteDates || {})[ch.id] || "" }));
+  const totalChars = all.reduce((n, e) => n + noteCharCount(e.text), 0);
+  let entries = all;
+  if (q) entries = all.filter(e =>
+    e.ch.title.toLowerCase().includes(q) || e.ch.topics.toLowerCase().includes(q) || e.text.toLowerCase().includes(q));
+  entries.sort((a, b) => byChapter
+    ? CHAPTERS.indexOf(a.ch) - CHAPTERS.indexOf(b.ch)
+    : (b.date || "").localeCompare(a.date || "") || CHAPTERS.indexOf(a.ch) - CHAPTERS.indexOf(b.ch));
+
+  const syncOn = !!(window.__wbLocalSync && window.__wbLocalSync.isOn && window.__wbLocalSync.isOn());
+  meta.textContent = all.length
+    ? `共 ${all.length} 篇 · ${totalChars} 字` + (q ? ` · 搜索到 ${entries.length} 篇` : "") +
+      (syncOn ? " · 每篇也会写成 学习记录/笔记/chXX-*.md" : "")
+    : "";
+
+  if (!all.length) {
+    list.innerHTML = `<div class="an-empty">
+      <div class="an-empty-mark" aria-hidden="true">📝</div>
+      <h3>还没有笔记</h3>
+      <p>在「章节学习」右侧的笔记面板里写下的每一篇，都会按章节汇总到这里。</p>
+      <button class="btn accent" id="anGoWrite" type="button">去写第一篇 →</button>
+    </div>`;
+    $("#anGoWrite")?.addEventListener("click", () => {
+      activateView("notes");
+      setSideTab("notes");
+      setTimeout(() => $("#noteArea")?.focus(), 50);
+    });
+    return;
+  }
+  if (!entries.length) {
+    list.innerHTML = `<div class="an-empty"><h3>没有匹配的笔记</h3><p>换个关键词试试，或者清空搜索框。</p></div>`;
+    return;
+  }
+  list.innerHTML = entries.map(({ ch, text, date }) => `
+    <article class="an-card" id="an-${ch.id}">
+      <header class="an-head">
+        <div class="an-title"><span class="an-num">${ch.num}</span><h3>${esc(ch.title)}</h3>${ch.opt ? '<span class="ch-opt">选修</span>' : ""}</div>
+        <div class="an-side">
+          <span class="an-meta">${date ? "更新 " + esc(date) + " · " : ""}${noteCharCount(text)} 字</span>
+          <button class="btn small" type="button" data-open-ch="${ch.id}">打开这一章 →</button>
+        </div>
+      </header>
+      <div class="an-body md">${mdRender(text)}</div>
+    </article>`).join("");
+  list.querySelectorAll("[data-open-ch]").forEach(btn => btn.addEventListener("click", () => {
+    const id = btn.dataset.openCh;
+    if (!CHAPTERS.some(c => c.id === id)) return;
+    flushNote();
+    curChapter = id;
+    loadChapter();
+    setSideTab("notes");
+    activateView("notes");
+  }));
+}
+$("#allNotesSearch")?.addEventListener("input", renderAllNotes);
+$("#allNotesByChapter")?.addEventListener("change", renderAllNotes);
 
 /* ================= 学习路线 ================= */
 function renderPath() {
@@ -1219,9 +1328,15 @@ function copyText(text) {
 $("#exportBtn").addEventListener("click", () => {
   try {
     flushNote();
+    if (window.__wbFlushSandbox?.() === false) throw new Error("沙盒保存失败");
     const backup = PythonBackup.createBackup(localStorage, store);
-    download(`python学习备份-${todayStr()}-v${PythonBackup.VERSION}.json`, JSON.stringify(backup, null, 2), "application/json");
-    toast("完整备份已下载：笔记、练习、复习、方法与主题");
+    const text = JSON.stringify(backup);
+    if (new Blob([text]).size > PythonBackup.MAX_BYTES) {
+      toast("备份超过 16 MB，请先单独保存较大的沙盒代码并精简草稿后重试");
+      return;
+    }
+    download(`python学习备份-${todayStr()}-v${PythonBackup.VERSION}.json`, text, "application/json");
+    toast("已导出学习记录、沙盒草稿、项目进度和主题");
   } catch (error) {
     console.error(error);
     toast("导出失败：现有数据异常，请检查浏览器存储");
@@ -1232,8 +1347,8 @@ $("#importFile").addEventListener("change", (e) => {
   const input = e.target;
   const file = input.files[0];
   if (!file) return;
-  if (file.size > 5 * 1024 * 1024) {
-    toast("导入失败：备份文件不能超过 5 MB");
+  if (file.size > PythonBackup.MAX_BYTES) {
+    toast("导入失败，备份文件不能超过 16 MB");
     input.value = "";
     return;
   }
@@ -1243,12 +1358,18 @@ $("#importFile").addEventListener("change", (e) => {
     try {
       // 先完整读取并校验，确认前绝不写入任何存储。
       const backup = PythonBackup.parseBackup(String(reader.result));
-      if (!confirm("导入将覆盖当前笔记、练习、复习和方法进度，确定继续吗？")) return;
+      const scope = backup.legacy
+        ? "这份旧备份仅覆盖主进度（含笔记和课堂），保留练习、复习、方法、主题、沙盒和项目。"
+        : backup.version === 2
+          ? "将覆盖学习记录和主题。这份旧备份没有沙盒和项目数据，会保留本机的这两项。"
+          : "将覆盖学习记录、主题、沙盒代码和草稿、模拟输入及项目进度。";
+      if (!confirm(scope + "确定导入吗？")) return;
+      PythonBackup.restore(localStorage, backup);
       restoringBackup = true;
+      if (backup.version === PythonBackup.VERSION) window.dispatchEvent(new Event("wb-sandbox-restored"));
       clearTimeout(noteTimer);
       clearInterval(pomo.timer);
       pomo.running = false;
-      PythonBackup.restore(localStorage, backup);
       toast("导入成功，正在重新载入…");
       setTimeout(() => location.reload(), 150);
     } catch (error) {
@@ -1275,7 +1396,9 @@ if (hashView === "notes" && hashParts[1] && CHAPTERS.some(c => c.id === hashPart
   curChapter = store.lastChapter;
 }
 renderChapterNav();
+setSideTab(store.sideTab, { persist: false });
 loadChapter();
+window.__wbStore = store;   // local-sync.js（本机自动保存）读取当前记录的引用
 renderPath();
 renderCheats();
 renderEnv();

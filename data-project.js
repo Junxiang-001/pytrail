@@ -477,5 +477,13 @@ print(back.to_string(index=False))`,
     "加一个「容差」参数：差额在 1 元以内只提示不报警，应对银行四舍五入",
     "把 CSV 输入换成 Excel 多工作表，支持一个工作簿里放多个月",
     "再加一层模糊匹配：按「日期 + 金额」对齐，把单号填错的情况也找出来"
+  ],
+  rubric: [
+    { id: "run", label: "本机跑通第 6、7 步：终端出现「有差异：4 条」，并生成 核对结果.xlsx" },
+    { id: "explain-merge", label: "能不看答案说清：为什么用 outer merge（而不是 inner），indicator 多给的那列有什么用" },
+    { id: "explain-round", label: "能说清为什么金额比较前要 round(2)，并举一个浮点数直接比较会出错的例子" },
+    { id: "break-and-fix", label: "故意把 outer 改成 inner 跑一次，观察差异条数怎么变，再把代码改回来" },
+    { id: "excel", label: "打开 核对结果.xlsx 确认：4 行 8 列、首行冻结、金额列显示为两位小数" },
+    { id: "new-data", label: "改一行数据（金额或摘要）再跑一次，核对结果随之变化且程序不崩" }
   ]
 };

@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="theme.css?v=20261126b">
 <link rel="stylesheet" href="content-flags.css?v=20261210a">
 <link rel="stylesheet" href="code-review.css?v=20261210a">
-<link rel="stylesheet" href="project.css?v=20261210a">
+<link rel="stylesheet" href="project.css?v=20261215c">
+<link rel="stylesheet" href="design.css?v=20261215c">
 </head>
 <body>
 <!-- 首次访问欢迎 -->
@@ -56,16 +57,16 @@
       <p class="brand-sub">零基础 · 今天只做一小步</p>
     </div>
   </div>
-  <!-- 学习闭环的四个入口常驻；其余八个是「查一查」的功能，收进「更多」，
-       免得 12 个页签把顶栏挤成横向滚动条。它们仍是 .tab[data-view]，activateView 不用区分。 -->
+  <!-- 常用的学习入口常驻，其余入口收进「更多」。两处共用 .tab[data-view]。 -->
   <nav class="tabs" aria-label="功能导航">
     <button class="tab active" data-view="dashboard" aria-current="page">首页</button>
     <button class="tab" data-view="notes">章节学习</button>
+    <button class="tab" data-view="allnotes" aria-label="全部笔记：按章节汇总看所有写过的笔记">全部笔记</button>
     <button class="tab" data-view="practice">练习场</button>
     <button class="tab" data-view="sandbox">自由沙盒</button>
     <button class="tab" data-view="review">复习<span class="tab-badge" data-review-badge hidden></span></button>
     <button class="tab tab-more-btn" id="tabMoreBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="tabMoreMenu"
-      title="思维导图、学习路线、速查表、番茄钟、环境指南、资源导航、成就墙、方法">更多 ▾</button>
+      aria-label="更多功能：思维导图、实战项目、学习路线、速查表、番茄钟、环境指南、资源导航、成就墙、方法">更多 ▾</button>
   </nav>
   <!-- 「更多」下拉。挂在顶栏而不是 .tabs 里：.tabs 是横向滚动容器，会把绝对定位的菜单裁掉。 -->
   <div class="tab-more-menu" id="tabMoreMenu" role="group" aria-label="更多功能" hidden>
@@ -90,7 +91,7 @@
     </button>
     <span id="streakBadge" class="streak" aria-label="连续学习天数">—</span>
     <button id="darkModeToggle" aria-label="切换深色/浅色模式">◐</button>
-    <button id="exportBtn" class="btn ghost" aria-label="导出全部笔记与进度为 JSON 备份">导出</button>
+    <button id="exportBtn" class="btn ghost" aria-label="导出学习记录、沙盒代码与草稿、项目进度和主题为 JSON 备份">导出</button>
     <button id="importBtn" class="btn ghost" aria-label="从 JSON 备份恢复">导入</button>
     <input type="file" id="importFile" accept=".json" hidden aria-label="选择备份文件">
   </div>
@@ -130,6 +131,16 @@
       </div>
 
       <!-- 等级进度卡片 -->
+      <!-- 学习体检：结果指标，不数点击 -->
+      <div class="dash-card health-card full-width">
+        <div class="card-header-row">
+          <h3>学习体检</h3>
+          <span class="health-scope">看结果，不看点击量</span>
+        </div>
+        <div id="learningHealth" class="health-grid" aria-live="polite"></div>
+        <p class="health-footnote">只统计能反映结果的动作：第一次提交就通过、首次通过前没看提示、复习时评「记得」、真的改过代码再运行。旧记录缺少这些信息时不计入样本，不猜。</p>
+      </div>
+
       <div class="dash-card level-card">
         <h3>当前等级</h3>
         <div class="level-display">
@@ -404,34 +415,66 @@
         <div id="chapterGuide" class="ch-guide" aria-label="本章学习步骤"></div>
         <div class="stage-scroll">
           <div id="chapterLesson" class="ch-lesson" aria-label="本章互动课堂"></div>
+          <div id="chapterLocalWork" class="ch-localwork" aria-label="本机实操作业" hidden></div>
         </div>
       </div>
+      <!-- 右栏三选一：视频 / 记忆包 / 笔记。只显示当前标签，避免三个面板同时抢注意力。 -->
       <aside class="note-side" aria-label="本章选学视频、记忆包与笔记">
-        <div id="chapterVideos" class="ch-videos" aria-label="本章教学视频（选学）"></div>
-        <div id="memoryPack" class="memory-pack"></div>
-        <div class="side-notes">
-          <div class="note-toolbar" role="toolbar" aria-label="笔记格式工具">
-            <button class="btn small" data-md="**" aria-label="加粗">B</button>
-            <button class="btn small" data-md="`" aria-label="行内代码">code</button>
-            <button class="btn small" data-block="```python&#10;&#10;```" aria-label="插入代码块">{ }</button>
-            <button class="btn small" data-line="- " aria-label="列表">• 列表</button>
-            <button class="btn small" data-line="## " aria-label="小标题">H2</button>
-            <button class="btn small" data-line="> " aria-label="引用">引用</button>
-            <button class="btn small" data-block="&#10;| 列1 | 列2 |&#10;| --- | --- |&#10;|  |  |&#10;" aria-label="表格">表格</button>
-            <span class="toolbar-sep" aria-hidden="true"></span>
-            <button class="btn small" id="togglePreview">预览</button>
-            <button class="btn small" id="downloadNote">下载 .md</button>
-          </div>
-          <div class="note-body">
-            <textarea id="noteArea" spellcheck="false" aria-label="笔记编辑区，支持 Markdown 语法" placeholder="在这里记笔记，支持 Markdown 语法…&#10;&#10;建议格式：&#10;## 今天学了什么&#10;## 代码练习&#10;## 踩过的坑&#10;## 还没弄懂的问题"></textarea>
-            <div id="notePreview" class="note-preview" hidden></div>
-          </div>
-          <div class="note-foot">
-            <span id="saveStatus" class="save-status" aria-live="polite">自动保存已开启</span>
-            <span id="wordCount" class="word-count"></span>
+        <div class="side-tabs" role="tablist" aria-label="右栏内容">
+          <button class="side-tab" id="sideTabVideos" type="button" role="tab" aria-selected="false" aria-controls="sidePanelVideos" data-side="videos">📺 视频</button>
+          <button class="side-tab" id="sideTabMemory" type="button" role="tab" aria-selected="false" aria-controls="sidePanelMemory" data-side="memory">🧠 记忆包</button>
+          <button class="side-tab" id="sideTabNotes" type="button" role="tab" aria-selected="true" aria-controls="sidePanelNotes" data-side="notes" tabindex="0">📝 笔记</button>
+        </div>
+        <div class="side-panel" id="sidePanelVideos" role="tabpanel" aria-labelledby="sideTabVideos" hidden>
+          <div id="chapterVideos" class="ch-videos" aria-label="本章教学视频（选学）"></div>
+        </div>
+        <div class="side-panel" id="sidePanelMemory" role="tabpanel" aria-labelledby="sideTabMemory" hidden>
+          <div id="memoryPack" class="memory-pack"></div>
+        </div>
+        <div class="side-panel" id="sidePanelNotes" role="tabpanel" aria-labelledby="sideTabNotes">
+          <div class="side-notes">
+            <div class="side-notes-head">
+              <span class="side-panel-title">本章笔记 <span id="localSyncChip" class="local-sync-chip" hidden title="学习进度和本章笔记会自动写入本机 学习记录/ 文件夹">本机自动保存</span></span>
+              <span class="side-notes-actions">
+                <button class="btn small" id="togglePreview" type="button">预览</button>
+                <button class="btn small" id="downloadNote" type="button">下载 .md</button>
+              </span>
+            </div>
+            <div class="note-toolbar" role="toolbar" aria-label="笔记格式工具">
+              <button class="btn small" type="button" data-md="**" aria-label="加粗">B</button>
+              <button class="btn small" type="button" data-md="`" aria-label="行内代码">code</button>
+              <button class="btn small" type="button" data-line="- " aria-label="列表">• 列表</button>
+              <button class="btn small" type="button" data-line="## " aria-label="小标题">H2</button>
+            </div>
+            <div class="note-body">
+              <textarea id="noteArea" spellcheck="false" aria-label="笔记编辑区，支持 Markdown 语法" placeholder="在这里记笔记，支持 Markdown 语法…&#10;&#10;建议格式：&#10;## 今天学了什么&#10;## 代码练习&#10;## 踩过的坑&#10;## 还没弄懂的问题"></textarea>
+              <div id="notePreview" class="note-preview" hidden></div>
+            </div>
+            <div class="note-foot">
+              <span id="saveStatus" class="save-status" aria-live="polite">自动保存已开启</span>
+              <span id="wordCount" class="word-count"></span>
+            </div>
           </div>
         </div>
       </aside>
+    </div>
+  </section>
+
+  <!-- ============ 全部笔记 ============ -->
+  <section id="view-allnotes" class="view wide" aria-label="全部笔记">
+    <div class="allnotes-wrap">
+      <header class="allnotes-head">
+        <div>
+          <h2 class="view-title">全部笔记</h2>
+          <p class="view-desc">这里按章节汇总你写过的每一篇笔记，不用一章一章去翻。点「打开这一章」回到对应章节继续写。</p>
+        </div>
+        <div class="allnotes-tools">
+          <input type="search" id="allNotesSearch" class="wide-search" placeholder="搜索笔记内容或章节名…" autocomplete="off" aria-label="搜索笔记">
+          <label class="allnotes-sort"><input type="checkbox" id="allNotesByChapter"> 按章节顺序</label>
+        </div>
+      </header>
+      <p id="allNotesMeta" class="allnotes-meta" aria-live="polite"></p>
+      <div id="allNotesList" class="allnotes-list"></div>
     </div>
   </section>
 
@@ -630,24 +673,28 @@
 
 <script src="dev-overlay.js?v=20261116a"></script>
 <script src="data-mindmap.js?v=20261107a"></script>
-<script src="data-content.js?v=20261126d"></script>
+<script src="data-content.js?v=20261215c"></script>
 <script src="data-memory.js?v=20261107a"></script>
-<script src="data-videos.js?v=20261125a"></script>
-<script src="data-lessons.js?v=20261126d"></script>
-<script src="dashboard.js?v=20261107a"></script>
+<script src="data-videos.js?v=20261215c"></script>
+<script src="data-lessons.js?v=20261215c"></script>
+<script src="data-localwork.js?v=20261215a"></script>
+<script src="dashboard.js?v=20261215c"></script>
 <script src="enhancements.js?v=20261126a"></script>
-<script src="backup.js?v=20261126a"></script>
+<script src="backup.js?v=20261215c"></script>
+<script src="local-sync.js?v=20261215b"></script>
 <script src="hd.js?v=20261126b"></script>
-<script src="app.js?v=20261126g"></script>
-<script src="pyexec.js?v=20261126b"></script>
-<script src="exercises-bank.js?v=20261107a"></script>
-<script src="exercises.js?v=20261210a"></script>
+<script src="app.js?v=20261215c"></script>
+<script src="pyexec.js?v=20261215c"></script>
+<script src="exercises-bank.js?v=20261215c"></script>
+<script src="outdiff.js?v=20261211a"></script>
+<script src="exercises.js?v=20261215c"></script>
 <script src="data-review.js?v=20261210a"></script>
-<script src="data-project.js?v=20261210a"></script>
-<script src="project.js?v=20261210a"></script>
-<script src="sandbox.js?v=20261210a"></script>
-<script src="lesson.js?v=20261126d"></script>
-<script src="review.js?v=20261210a"></script>
+<script src="data-project.js?v=20261215c"></script>
+<script src="project.js?v=20261215c"></script>
+<script src="sandbox.js?v=20261215c"></script>
+<script src="lesson.js?v=20261215c"></script>
+<script src="localwork.js?v=20261215a"></script>
+<script src="review.js?v=20261215c"></script>
 <script src="method.js?v=20261107a"></script>
 <script src="fun.js?v=20261107a"></script>
 </body>

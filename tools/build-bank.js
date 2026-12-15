@@ -25,34 +25,66 @@ const PICK = {
   250: { t: "数元组里某个元素出现几次", ch: "ch07", lv: "入门", c: "元组和列表一样支持遍历和 count()。", p: "写一个函数，统计元素 x 在元组里出现了几次。", cond: "函数名必须是 count_occurrence，返回一个整数。", h: ["元组也有 count() 方法。", "或者用循环自己数。"] },
   270: { t: "偶数位置上的偶数和", ch: "ch07", lv: "进阶", c: "两个条件同时成立才累加：位置是偶数，值也是偶数。", p: "写一个函数，求列表里「下标为偶数且数值为偶数」的元素之和。", cond: "函数名必须是 even_position_even_sum，对 [2, 4, 6, 8] 应返回 8。", h: ["用 enumerate 同时拿到下标和值。", "两个判断用 and 连起来。"] },
   272: { t: "取出每个元组的最后一个元素", ch: "ch07", lv: "入门", c: "元组取末位用 [-1]，或者 index(len-1)。", p: "写一个函数，返回列表中每个元组的最后一个元素组成的新列表。", cond: "函数名必须是 rear_elements，返回列表。", h: ["对每个元组取 [-1]。", "列表推导式：[x[-1] for x in 列表]。"] },
-  295: { t: "求一个数所有因数之和", ch: "ch05", lv: "进阶", c: "和「因数个数」是同一套遍历，只是把计数换成累加。", p: "写一个函数，返回整数 n 所有因数相加的和。", cond: "函数名必须是 sum_div，对 12 应返回 28。", h: ["12 的因数是 1、2、3、4、6、12。", "能整除就加进总和。"] },
+  295: { t: "求一个数所有真因数之和", ch: "ch05", lv: "进阶", c: "和「因数个数」是同一套遍历，只是把计数换成累加。注意「真因数」不含它自己。", p: "写一个函数，返回整数 n 所有真因数（能整除 n 且小于 n 的正整数）相加的和。", cond: "函数名必须是 sum_div，对 12 应返回 16（1+2+3+4+6，不含 12）。", h: ["真因数是能整除 n 但比 n 小的数，不包含 n 自己。", "从 1 试到 n-1，能整除就加进总和。"] },
   394: { t: "判断元组里有没有重复", ch: "ch08", lv: "入门", c: "元组长度和转成集合后的长度一样，就说明没有重复。", p: "写一个函数，判断元组里的元素是不是全都不重复。", cond: "函数名必须是 check_distinct，返回 True 或 False。", h: ["len(set(tup)) == len(tup) 就是没有重复。", "集合会自动去重。"] },
   412: { t: "去掉列表里的奇数", ch: "ch07", lv: "入门", c: "筛选列表：条件取反时要小心，题目要的是留下偶数。", p: "写一个函数，返回列表里所有的偶数。", cond: "函数名必须是 remove_odd，返回新列表。", h: ["x % 2 == 0 表示偶数。", "用列表推导式过滤。"] },
   413: { t: "取每个元组的第 n 个元素", ch: "ch07", lv: "进阶", c: "元组下标从 0 开始，题目里的 n 是按位置数还是从 0 数，要看清。", p: "写一个函数，从元组列表里取出每个元组的第 n 个元素。", cond: "函数名必须是 extract_nth_element，返回列表。", h: ["先试着用 0 和 1 跑一遍看结果对不对。", "注意边界，n 不能超过元组长度。"] },
-  421: { t: "用分隔符把元组连成字符串", ch: "ch07", lv: "入门", c: "join 是字符串拼接的标准做法，但它只接受字符串元素。", p: "写一个函数，用分隔符把元组里的各个元素连成一个字符串。", cond: "函数名必须是 concatenate_tuple，返回字符串。", h: ["\"分隔符\".join(元组)。", "元素不是字符串时先转换。"] },
+  421: { t: "用连字符把元组连成字符串", ch: "ch07", lv: "入门", c: "join 是字符串拼接的标准做法，但它只接受字符串元素——数字要先 str() 转换。", p: "写一个函数，用连字符 - 把元组里的各个元素连成一个字符串（数字也直接拼进去）。", cond: "函数名必须是 concatenate_tuple，返回字符串。", h: ["先把每个元素用 str() 转成字符串。", "\"-\".join(...) 把字符串拼起来。"] },
   436: { t: "挑出列表里的负数", ch: "ch07", lv: "入门", c: "条件判断 + 过滤，负数就是小于 0。", p: "写一个函数，返回列表里所有的负数。", cond: "函数名必须是 neg_nos，返回新列表。", h: ["x < 0 就是负数。", "0 既不是正数也不是负数。"] },
-  443: { t: "找最大的负数", ch: "ch07", lv: "进阶", c: "在「满足条件的一批数」里找最大，要先过滤再取 max。", p: "写一个函数，返回列表里最大的那个负数。", cond: "函数名必须是 largest_neg，返回一个数。", h: ["先筛出所有负数，再取 max()。", "如果列表里没有负数要返回 None。"] },
+  443: { t: "找列表里最小的数", ch: "ch07", lv: "进阶", c: "原题叫「最大的负数」，但自带测试要的是数值最小的那个（最负的）。按测试来：遍历找最小值。", p: "写一个函数，返回列表里数值最小的那个数（在一堆负数里就是绝对值最大的负数）。", cond: "函数名必须是 largest_neg；例如 [1, 2, 3, -4, -6] 应返回 -6。", h: ["用一个变量记住目前最小的数，逐个数比较。", "不要只筛负数——测试例子都是「正数 + 负数」，返回整个列表的最小值即可。"] },
   456: { t: "反转列表里的每个字符串", ch: "ch07", lv: "入门", c: "字符串反转用切片 [::-1]，步长 -1 表示倒着走。", p: "写一个函数，把列表里每个字符串都反转，返回新列表。", cond: "函数名必须是 reverse_string_list，用切片实现。", h: ["s[::-1] 就是反转后的字符串。", "对列表每个元素做这件事用推导式。"] },
   460: { t: "取每个子列表的第一个元素", ch: "ch07", lv: "入门", c: "二维列表：外层循环取子列表，内层取第一个元素。", p: "写一个函数，返回列表里每个子列表的第一个元素。", cond: "函数名必须是 first_elements，返回列表。", h: ["x[0] 就是子列表的第一个元素。", "注意子列表为空时会报错。"] },
   479: { t: "取一个数的首位数字", ch: "ch02", lv: "进阶", c: "数字不能直接取下表，要先转成字符串，取第一个字符，再转回整数。", p: "写一个函数，返回整数 n 的第一位数字。", cond: "函数名必须是 first_digit，返回整数。", h: ["str(n)[0] 拿到的是字符，要 int() 转回来。", "负数要先取绝对值。"] },
   554: { t: "只留下列表里的奇数", ch: "ch07", lv: "入门", c: "和上一题刚好相反：这次留下奇数。", p: "写一个函数，返回列表里的所有奇数。", cond: "函数名必须是 odd_num_list，返回新列表。", h: ["x % 2 == 1 就是奇数。", "用列表推导式最快。"] },
   565: { t: "把字符串拆成字符列表", ch: "ch07", lv: "入门", c: "list(字符串) 就能把每个字符拆出来。", p: "写一个函数，把字符串拆成单个字符组成的列表。", cond: "函数名必须是 split_string，返回列表。", h: ["list(\"abc\") 得到 ['a','b','c']。", "也可以用列表推导式遍历。"] },
-  572: { t: "合并多个列表并去重", ch: "ch08", lv: "进阶", c: "先去重再合并，或者合并后去重，两种思路都行。", p: "写一个函数，把两个列表合并，并去掉重复的数字。", cond: "函数名必须是 count_duplic, 注意去重后顺序不要求。", h: ["set(列表1 + 列表2) 一行去重。", "要保留顺序就用 for 循环加 in 判断。"] },
-  573: { t: "唯一数字的乘积", ch: "ch08", lv: "进阶", c: "先用集合去掉重复，再把剩下的乘起来。", p: "写一个函数，返回列表里所有不重复数字的乘积。", cond: "函数名必须是 unique_product，返回一个数。", h: ["set(列表) 得到不重复的元素。", "乘法的初始值要用 1，不是 0。"] },
+  572: { t: "找出只出现一次的数字", ch: "ch08", lv: "进阶", c: "统计每个数出现了几次，只留下次数为 1 的——「唯一元素」类问题的通用套路。", p: "写一个函数，返回列表里只出现过一次的数字（出现两次及以上的都不要）。", cond: "函数名必须是 two_unique_nums，返回列表；结果里的顺序不作要求。", h: ["可以用 nums.count(x) 判断每个数出现了几次。", "也可以用字典累加计数，再筛出次数等于 1 的。"] },
+  573: { t: "唯一数字的乘积", ch: "ch08", lv: "进阶", c: "先用集合去掉重复，再把剩下的乘起来。", p: "写一个函数，先把列表里的重复数字去掉，再返回剩下所有数字的乘积。", cond: "函数名必须是 unique_product，返回一个数。", h: ["set(列表) 得到不重复的元素。", "乘法的初始值要用 1，不是 0。"] },
   63:  { t: "元组对里最大的差", ch: "ch07", lv: "进阶", c: "每个元组是一对数，先算每个元组内部的差，再取最大。", p: "写一个函数，返回元组列表里，每对数相减的差中的最大值。", cond: "函数名必须是 max_difference_between_tuples，返回一个数。", h: ["先对每个元组算 abs(a - b) 或 a - b。", "再取这些差的最大值。"] },
   75:  { t: "筛出整组都能被 k 整除的元组", ch: "ch07", lv: "进阶", c: "元组里每个元素都要满足条件，用 all() 或循环判断。", p: "写一个函数，从元组列表里挑出「每个元素都能被 k 整除」的那些元组。", cond: "函数名必须是 find_tuples，返回列表。", h: ["all(x % k == 0 for x in tup) 判断整组。", "外层再套一层遍历所有元组。"] },
   104: { t: "给每个子列表排序", ch: "ch07", lv: "进阶", c: "对列表里每个子列表分别排序，用推导式最直接。", p: "写一个函数，把列表里每个子列表内部的字符串排好序。", cond: "函数名必须是 sort_sublists，返回新的列表。", h: ["[sorted(sub) for sub in 列表]。", "sorted 返回新列表，不改变原数据。"] },
   140: { t: "把多个列表压平成集合", ch: "ch08", lv: "进阶", c: "集合会自动去重，压平后再转集合一步到位。", p: "写一个函数，把嵌套列表压平并去掉重复数字，返回集合。", cond: "函数名必须是 flatten_list，返回 set。", h: ["先收集所有元素到列表，再 set() 去重。", "注意这里返回的是集合不是列表。"] },
-  165: { t: "数有几个字符和字母表位置对得上", ch: "ch07", lv: "挑战", c: "enumerate 同时拿下标和字符，ord() 拿 ASCII 码。大小写要统一再比。", p: "写一个函数，统计字符串里「字符下标」和它在字母表中的位置刚好相同的字符有几个（不区分大小写）。", cond: "函数名必须是 count_char_position，返回整数。", h: ["把字符串转小写，避免大小写干扰。", "ord(ch) - ord('a') 得到字母在表中的位置（从 0 开始）。"] },
+  165: { t: "数有几个字符和字母表位置对得上", ch: "ch07", lv: "挑战", c: "enumerate 同时拿下标和字符，ord() 拿 ASCII 码。位置和下标都从 0 开始数：a=0, b=1…", p: "写一个函数，统计字符串里「字符下标」和它在字母表中的位置（都从 0 开始数：a=0, b=1…）刚好相同的字符有几个（不区分大小写）。", cond: "函数名必须是 count_char_position，返回整数；例如 \"xbcefg\" 应返回 2。", h: ["把字符串转小写，避免大小写干扰。", "ord(ch) - ord('a') 得到字母在表中的位置（从 0 开始）。"] },
   172: { t: "数子串出现了几次", ch: "ch07", lv: "入门", c: "字符串 count() 直接返回子串出现次数。", p: "写一个函数，统计子串 'std' 在给定字符串里出现了几次。", cond: "函数名必须是 count_occurrence，返回整数。", h: ["字符串有 count() 方法。", "注意区分大小写。"] },
   251: { t: "在每个元素前插入同一个元素", ch: "ch07", lv: "进阶", c: "遍历的同时要产出两个元素，用 append 两次或嵌套推导式。", p: "写一个函数，在列表每个元素前面插入指定元素，返回新列表。", cond: "函数名必须是 insert_element，返回列表。", h: ["建一个空列表，每个元素前面先 append 插入值，再 append 自己。", "也可以用 [x for item in 列表 for x in (插入值, item)]。"] },
-  265: { t: "每 n 个切一段", ch: "ch07", lv: "进阶", c: "用 range(start, len, n) 配合切片就能分段。", p: "写一个函数，把列表按每 n 个元素切分成若干段，返回列表的列表。", cond: "函数名必须是 list_split，返回二维列表。", h: ["range(0, len(列表), n) 产生每段起点。", "用切片 [i:i+n] 取这一段。"] },
+  265: { t: "按下标每隔 n 个分组", ch: "ch07", lv: "进阶", c: "切片带步长 S[i::step] 一次就能取出一组：第 1 组取下标 0、n、2n…，第 2 组取 1、n+1…，依此类推。", p: "写一个函数，把列表按下标每隔 n 个取一个分成 n 组（第 i 组取下标 i、i+n、i+2n…），返回列表的列表。", cond: "函数名必须是 list_split。例如 ['a'..'n'] 按 3 分组应得到 [['a','d','g','j','m'], ['b','e','h','k','n'], ['c','f','i','l']]。", h: ["用 for i in range(step) 依次生成每一组。", "S[i::step] 就是第 i 组。"] },
   414: { t: "判断有没有共同元素", ch: "ch08", lv: "入门", c: "集合求交集最快；不用集合的话就是两层循环。", p: "写一个函数，判断两个序列里有没有任何一个元素是共同的。", cond: "函数名必须是 is_contained，返回 True 或 False。", h: ["set(a) & set(b) 非空就说明有共同元素。", "也可以用 any(x in b for x in a)。"] },
-  417: { t: "找所有元组的共同首元素", ch: "ch07", lv: "挑战", c: "先取每个元组的第一个元素，再看这些元素是不是全都一样。", p: "写一个函数，判断一组元组的第一个元素是不是都相同，是就返回该元素。", cond: "函数名必须是 find_common，都相同返回该值，否则返回 False。", h: ["先取出 [t[0] for t in 列表]。", "再用 len(set(结果)) == 1 判断是否全相同。"] },
+  417: { t: "按首元素把元组合并", ch: "ch07", lv: "挑战", c: "先用字典按首元素分组，再把同一组的其余元素接到一起——「分组归纳」的典型写法。", p: "写一个函数，把元组列表按第一个元素分组：首元素相同的元组合并成一个元组（保留第一个元素，其余部分依次接上），返回合并后的列表。", cond: "函数名必须是 group_tuples，例如 [('x','y'),('x','z'),('w','t')] 应返回 [('x','y','z'), ('w','t')]。", h: ["用一个字典，key 是元组的第一个元素，value 是累积的列表。", "遇到同 key 的元组，把它的其余元素 extend 进去，最后把每组转成元组。"] },
   420: { t: "前 n 个偶数的立方和", ch: "ch05", lv: "进阶", c: "前 n 个偶数是 2、4、6……，立方后求和。", p: "写一个函数，求前 n 个偶数的立方和。", cond: "函数名必须是 cube_sum，对 n=2 应返回 72（2³+4³）。", h: ["第 i 个偶数是 2*(i+1)。", "用 for 循环累加 i**3。"] },
-  431: { t: "两个列表有没有交集", ch: "ch08", lv: "入门", c: "集合交集判断，比两层循环快得多。", p: "写一个函数，判断两个列表是否至少有一个共同元素。", cond: "函数名必须是 common_element，返回 True 或 False。", h: ["set(a) & set(b) 即可。", "也可以用 any(x in b for x in a)。"] },
-  444: { t: "按 k 截短每个元组", ch: "ch07", lv: "进阶", c: "元组切片同样支持 [start:end]，截取前 k 个就是 [:k]。", p: "写一个函数，把元组列表里每个元组只保留前 k 个元素。", cond: "函数名必须是 trim_tuples，返回元组列表。", h: ["tup[:k] 取前 k 个。", "对每个元组做这件事用推导式。"] },
+  431: { t: "两个列表有没有交集", ch: "ch08", lv: "入门", c: "集合交集判断，比两层循环快得多。注意原题测试：没有共同元素时返回的是 None。", p: "写一个函数，判断两个列表有没有共同元素：有就返回 True，没有就返回 None。", cond: "函数名必须是 common_element；注意没有共同元素时测试要求返回 None，不是 False。", h: ["set(a) & set(b) 非空就是有共同元素。", "按测试要求：没有共同元素时显式 return None（或者不写 return）。"] },
+  444: { t: "去掉每个元组的头尾各 k 个元素", ch: "ch07", lv: "进阶", c: "元组切片同样支持 [start:end]，去掉头尾各 k 个就是 [k:len-k]。", p: "写一个函数，把元组列表里每个元组的开头 k 个和末尾 k 个元素都去掉，返回剩下的元组列表。", cond: "函数名必须是 trim_tuple。例如 (5, 3, 2, 1, 4) 去掉头尾各 1 个后剩下 (3, 2, 1)。", h: ["切片 ele[k:len(ele)-k] 就是去掉头尾各 k 个。", "结果里每个元素仍然是元组，外层用列表装起来。"] },
   450: { t: "挑出指定长度的字符串", ch: "ch07", lv: "入门", c: "和「挑出比 n 长的词」一样，只是条件换成等于。", p: "写一个函数，从字符串列表里挑出长度正好等于 n 的那些。", cond: "函数名必须是 extract_string，返回列表。", h: ["len(s) == n 才保留。", "用列表推导式过滤。"] }
+};
+
+/* 按实际测试校正参考答案 / 测试。
+ * MBPP 原题有几处题干、参考答案和自带测试互相矛盾（例如 sum_div 不含它自己、
+ * remove_odd 边遍历边删会漏、trim_tuple 测试要求返回字符串）。这里逐条对齐测试。 */
+const FIX = {
+  3: {
+    solution: "def is_not_prime(n):\n    if n < 2:\n        return True\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            return True\n        i += 1\n    return False",
+    solutionNote: "官方答案没有处理 1；这里补上「小于 2 都不是素数」，其余思路相同。"
+  },
+  79: {
+    solution: "def word_len(s):\n    return len(s) % 2 == 1",
+    solutionNote: "官方答案先按空格拆词，对单个单词来说等价；这里用最直接的写法。"
+  },
+  412: {
+    solution: "def remove_odd(l):\n    return [x for x in l if x % 2 == 0]",
+    solutionNote: "官方答案一边遍历一边 remove，遇到连续奇数会漏删；列表推导式没有这个问题。"
+  },
+  140: {
+    solution: "def extract_singly(test_list):\n    res = set()\n    for inner in test_list:\n        res.update(inner)\n    return res",
+    solutionNote: "题干要求返回集合，官方答案返回的是列表；这里改成真正返回 set。"
+  },
+  444: {
+    tests: [
+      "assert trim_tuple([(5, 3, 2, 1, 4), (3, 4, 9, 2, 1),(9, 1, 2, 3, 5), (4, 8, 2, 1, 7)], 2) == [(2,), (9,), (2,), (2,)]",
+      "assert trim_tuple([(5, 3, 2, 1, 4), (3, 4, 9, 2, 1), (9, 1, 2, 3, 5), (4, 8, 2, 1, 7)], 1) == [(3, 2, 1), (4, 9, 2), (1, 2, 3), (8, 2, 1)]",
+      "assert trim_tuple([(7, 8, 4, 9), (11, 8, 12, 4),(4, 1, 7, 8), (3, 6, 9, 7)], 1) == [(8, 4), (8, 12), (1, 7), (6, 9)]"
+    ],
+    solution: "def trim_tuple(test_list, K):\n    return [tuple(ele[K:len(ele) - K]) for ele in test_list]",
+    solutionNote: "按题意修正后的参考写法：MBPP 原测试要求返回字符串，这里改成返回真正的元组列表。",
+    source: "MBPP #444（按原题意修正测试）"
+  }
 };
 
 const LEVEL_ORDER = { "入门": 0, "进阶": 1, "挑战": 2 };
@@ -77,7 +109,7 @@ for (const [idStr, meta] of Object.entries(PICK)) {
     ? meta.cond.replace(/函数名必须是\s*\w+/, `函数名必须是 ${fname}`)
     : `函数名必须是 ${fname}。${meta.cond}`.trim();
 
-  bank.push({
+  const entry = {
     id: `mbpp-${id}`,
     kind: "assert",
     level: meta.lv,
@@ -86,13 +118,17 @@ for (const [idStr, meta] of Object.entries(PICK)) {
     concept: meta.c,
     prompt: meta.p,
     condition: cond,
-    starter: `${defLine}\n    # 在这里写你的实现\n    pass\n`,
+    starter: `${defLine}
+    # 在这里写你的实现
+    pass
+`,
     tests: item.test_list,
     hints: meta.h,
     solution: item.code,
     solutionNote: "这是官方的参考答案。对照着看你的思路差在哪一步。",
     source: `MBPP #${id}（Google Research，Apache-2.0）`
-  });
+  };
+  bank.push(Object.assign(entry, FIX[id] || {}));
 }
 
 /* ---------- 按课程章节自己出的题（输出型，贴合零基础与财务场景） ---------- */
@@ -241,9 +277,10 @@ const OWN = [
     solution: 'scores = [78, 92, 65, 88]\nprint(f"最高 {max(scores)}，最低 {min(scores)}")',
     solutionNote: "空列表调 max() 会报错，真实项目里要先判断列表非空。"
   },
-  /* ---- 补齐 ch09/ch10/ch13-ch18：每章至少 2 题，全部经 pyexec 实测可跑 ----
-     边界说明：浏览器解释器不支持 @装饰器/super/re/with/文件读写，
-     相关章节练「等价写法」或「数据准备」，真实环境写法在概念里讲清。 */
+  /* ---- 补齐 ch01/ch09-ch18：每章至少 5 题，全部经 pyexec 实测可跑 ----
+     边界说明：浏览器解释器已支持 @装饰器/super/with/闭包/nonlocal，
+     但不支持 re/文件读写/数据库/可视化库；相关章节练「等价写法」或「数据准备」，
+     真实环境写法在概念里讲清。 */
   {
     id: "own-recursion-fact", chapter: "ch09", level: "入门",
     title: "递归求阶乘", concept: "递归 = 自己调用自己 + 一个停下来的基线条件。缺了基线条件就会无限递归。",
@@ -338,7 +375,7 @@ const OWN = [
     checks: [{ re: "class\\s+Employee\\s*\\(\\s*Person\\s*\\)", message: "继承写法：class Employee(Person):。" }, { re: "def\\s+report", message: "还差 report 方法。" }],
     hints: ["子类不用重写 __init__，父类的会自动用上。", "report 里 return self.name + \"的报表已完成\"。"],
     solution: 'class Person:\n    def __init__(self, name):\n        self.name = name\n\nclass Employee(Person):\n    def report(self):\n        return self.name + "的报表已完成"\n\ne = Employee("张三")\nprint(e.report())',
-    solutionNote: "继承省掉重复代码。浏览器解释器暂不支持 super()，需要调父类方法时写 Person.__init__(self, ...)。"
+    solutionNote: "继承省掉重复代码。需要调父类方法时可以写 super().__init__(name, ...) 或 Person.__init__(self, ...)。"
   },
   {
     id: "own-inherit-override", chapter: "ch13", level: "进阶",
@@ -366,7 +403,7 @@ const OWN = [
   },
   {
     id: "own-manual-decorate", chapter: "ch14", level: "挑战",
-    title: "手动装饰一个函数", concept: "@装饰器 本质就是 func = decorator(func) 的语法糖。浏览器解释器暂不支持 @，手动写效果完全一样。",
+    title: "手动装饰一个函数", concept: "@装饰器 本质就是 func = decorator(func) 的语法糖。浏览器解释器现在也支持 @ 写法；先手动写一遍能看清本质。",
     prompt: "已有 bold(fn)：返回 wrap，wrap 给结果包上 **。已有 say() 返回 \"hi\"。手动装饰 say 后输出 say()。",
     condition: "输出 **hi**，必须写 say = bold(say)。",
     starter: 'def bold(fn):\n    def wrap():\n        return "**" + fn() + "**"\n    return wrap\n\ndef say():\n    return "hi"\n\n# 手动装饰：say = bold(say)\n',
@@ -407,6 +444,7 @@ const OWN = [
     condition: "输出完整 SQL 语句，表名必须来自变量（用 f-string）。",
     starter: 'table = "employees"\n# 用 f-string 拼出查询语句\n',
     expected: "SELECT name, salary FROM employees WHERE salary > 8000",
+    accepted: ["select name, salary from employees where salary > 8000"],
     checks: [{ re: "\\{table\\}", message: "表名要来自变量：f-string 里写 {table}。" }, { re: "f\"", message: "用 f-string 拼语句（引号前写 f）。" }],
     hints: ["f\"SELECT name, salary FROM {table} WHERE salary > 8000\"。", "SQL 关键字大写是惯例，小写也能跑。"],
     solution: 'table = "employees"\nsql = f"SELECT name, salary FROM {table} WHERE salary > 8000"\nprint(sql)',
@@ -419,6 +457,7 @@ const OWN = [
     condition: "输出完整 INSERT 语句，字符串值带单引号。",
     starter: 'name = "张三"\nsalary = 8500\n# 拼出 INSERT 语句，字符串值要带单引号\n',
     expected: "INSERT INTO employees (name, salary) VALUES ('张三', 8500)",
+    accepted: ["insert into employees (name, salary) values ('张三', 8500)"],
     checks: [{ re: "\\{name\\}", message: "姓名要来自变量：写 {name}。" }, { re: "\\{salary\\}", message: "工资要来自变量：写 {salary}。" }],
     hints: ["f\"INSERT INTO employees (name, salary) VALUES ('{name}', {salary})\"。", "单引号写在 f-string 里面，别和外面的引号打架。"],
     solution: 'name = "张三"\nsalary = 8500\nsql = f"INSERT INTO employees (name, salary) VALUES (\'{name}\', {salary})"\nprint(sql)',
@@ -471,6 +510,718 @@ const OWN = [
     hints: ["for r in rows: 里面 if r[\"salary\"] > 8000:。", "注意是大于，8000 本身不算。"],
     solution: 'rows = [{"name": "甲", "salary": 8000}, {"name": "乙", "salary": 9500}, {"name": "丙", "salary": 7200}]\nfor r in rows:\n    if r["salary"] > 8000:\n        print(r["name"])',
     solutionNote: "把条件换成列表推导式 [r[\"name\"] for r in rows if ...] 更紧凑，但新手先把循环写熟。"
+  },
+  /* ---- 2026-12-15 扩题：ch01 +4，ch11-ch18 每章 +3（合计 29 题，题库 117 题） ---- */
+  {
+    id: "own-print-plan", chapter: "ch01", level: "入门",
+    title: "打印三天学习计划", concept: "print() 把字符串输出到屏幕；一个 print 一行。第一次写代码，先熟悉字符串、括号和函数调用。",
+    prompt: `用三次 print，把三天的学习计划各输出一行：第1天：认识 Python / 第2天：变量和输入 / 第3天：写第一个计算器。`,
+    condition: "输出三行，文字、顺序和标点都要一致；每次 print 输出一行。",
+    starter: `# 用三次 print 各输出一行
+`,
+    expected: `第1天：认识 Python
+第2天：变量和输入
+第3天：写第一个计算器`,
+    checks: [],
+    hints: [`print("第1天：认识 Python") 就是第一行。`, `三行分别写三条 print，字符串里的冒号、空格要一致。`],
+    solution: `print("第1天：认识 Python")
+print("第2天：变量和输入")
+print("第3天：写第一个计算器")`,
+    solutionNote: "第一次写代码，先把「字符串 + 括号 + print」这三件事写顺手。"
+  },
+  {
+    id: "own-calc-raise", chapter: "ch01", level: "入门",
+    title: "涨薪后能拿多少", concept: "变量存数据，算术运算算结果；f-string 的 :.1f 把小数保留一位。",
+    prompt: `salary = 8000，rate = 0.15，算出涨薪后的工资并输出「涨薪后 9200.0 元」。`,
+    condition: "输出 涨薪后 9200.0 元，必须用变量 salary 和 rate 计算，保留一位小数。",
+    starter: `salary = 8000
+rate = 0.15
+# 算出涨薪后的工资并输出（保留一位小数）
+`,
+    expected: "涨薪后 9200.0 元",
+    checks: [{ re: "salary", message: "要用变量 salary 参与计算。" }, { re: "rate", message: "要用变量 rate 参与计算。" }],
+    hints: [`涨薪后 = salary * (1 + rate)。`, `f-string 格式化一位小数：f"涨薪后 {new_salary:.1f} 元"。`],
+    solution: `salary = 8000
+rate = 0.15
+new_salary = salary * (1 + rate)
+print(f"涨薪后 {new_salary:.1f} 元")`,
+    solutionNote: "* 是乘法，(1 + 0.15) 先把涨幅加到 1 上，再乘原工资。"
+  },
+  {
+    id: "own-input-greeting", chapter: "ch01", level: "入门",
+    title: "用 input 读名字问好", concept: "input() 暂停程序等用户输入，拿到的永远是字符串；这里练习场会模拟输入。",
+    prompt: "用 input() 读入一个名字（不需要提示语），再输出「你好，小明！」。",
+    condition: "输出 你好，小明！，必须用 input() 读取名字（练习场会模拟输入 小明）。",
+    starter: `# 用 input() 读入名字
+`,
+    expected: "你好，小明！",
+    inputs: ["小明"],
+    checks: [{ re: "input", message: "必须用 input() 读取名字。" }],
+    hints: [`name = input() 把输入存进变量 name。`, `print(f"你好，{name}！")。`],
+    solution: `name = input()
+print(f"你好，{name}！")`,
+    solutionNote: "input() 拿到的永远是字符串；要算数记得用 int() 或 float() 转换。"
+  },
+  {
+    id: "own-even-odd", chapter: "ch01", level: "入门",
+    title: "用 % 判断奇偶", concept: "% 是取余数：n % 2 等于 0 说明能整除 2。if/else 让程序走不同分支。",
+    prompt: `n = 17，用 % 判断奇偶，输出「17 是奇数」。`,
+    condition: "输出 17 是奇数，必须用 % 2 判断，不能直接写死结果。",
+    starter: `n = 17
+# 判断奇偶并输出
+`,
+    expected: "17 是奇数",
+    checks: [{ re: "%", message: "要用 % 2 取余数判断奇偶。" }, { re: "if", message: "要用 if/else 分成偶数和奇数两种情况。" }],
+    hints: [`n % 2 == 0 是偶数，否则是奇数。`, `用 if/else 打印 f"{n} 是奇数"。`],
+    solution: `n = 17
+if n % 2 == 0:
+    print(f"{n} 是偶数")
+else:
+    print(f"{n} 是奇数")`,
+    solutionNote: "把 17 改成别的数，程序不用改也能输出正确结果——这就是变量的意义。"
+  },
+  /* ---- ch11 异常·模块·包 +4 ---- */
+  {
+    id: "own-try-zero", chapter: "ch11", level: "入门",
+    title: "捕获除零异常", concept: "程序出错时 Python 会抛出异常。try/except 让程序有机会兜住错误，而不是直接崩溃。",
+    prompt: "a = 10，b = 0，用 try/except 捕获除零错误，输出「除数不能为 0」。",
+    condition: "输出 除数不能为 0，必须用 try/except 捕获 ZeroDivisionError，不能直接打印固定文字。",
+    starter: `a = 10
+b = 0
+# 用 try/except 捕获除零错误并输出
+`,
+    expected: "除数不能为 0",
+    checks: [{ re: "try", message: "要用 try 包住可能出错的代码。" }, { re: "except", message: "要用 except 捕获异常。" }, { re: "ZeroDivisionError", message: "除零错误是 ZeroDivisionError。" }],
+    hints: [`try: result = a / b`, `except ZeroDivisionError: print("除数不能为 0")`],
+    solution: `a = 10
+b = 0
+try:
+    result = a / b
+except ZeroDivisionError:
+    print("除数不能为 0")`,
+    solutionNote: "不要把整个程序都塞进 try；只包住可能出错的那一两行，问题才定位得清。"
+  },
+  {
+    id: "own-try-finally", chapter: "ch11", level: "进阶",
+    title: "finally 一定会执行", concept: "finally 里的代码无论是否出错都会执行，适合放收尾工作（关文件、释放资源）。",
+    prompt: `text = "x"，用 try 输出「开始」并 int(text)，except ValueError 输出「出错」，finally 输出「结束」。`,
+    condition: "输出三行：开始 / 出错 / 结束；finally 必须执行，且输出不能重复。",
+    starter: `text = "x"
+# 用 try/except/finally 按顺序输出
+`,
+    expected: `开始
+出错
+结束`,
+    checks: [{ re: "finally", message: "用 finally 输出「结束」。" }, { re: "except", message: "用 except 捕获 ValueError。" }, { re: "int", message: "要用 int(text) 触发转换错误。" }],
+    hints: [`int("x") 会抛 ValueError。`, `try 里先 print("开始") 再 int(text)，finally 里 print("结束")。`],
+    solution: `text = "x"
+try:
+    print("开始")
+    num = int(text)
+except ValueError:
+    print("出错")
+finally:
+    print("结束")`,
+    solutionNote: "finally 比 except 更「铁」：就算 except 没写或程序提前 return，收尾代码也会跑。"
+  },
+  {
+    id: "own-raise-validate", chapter: "ch11", level: "进阶",
+    title: "用 raise 校验参数", concept: "raise 主动抛出异常，把不合法的数据拦在入口；调用方用 try/except 决定怎么处理。",
+    prompt: `写 check_age(age)：age < 0 时 raise ValueError("年龄不能为负")；在 try 里调用 check_age(-1)，except 捕获后输出异常信息。`,
+    condition: "输出 年龄不能为负，必须在函数里 raise ValueError，并在 try/except 中捕获。",
+    starter: `def check_age(age):
+    # age 小于 0 时 raise ValueError("年龄不能为负")
+    return age
+
+try:
+    check_age(-1)
+except ValueError as e:
+    # 输出异常信息
+`,
+    expected: "年龄不能为负",
+    checks: [{ re: "raise", message: "要在函数里 raise ValueError。" }, { re: "ValueError", message: "异常类型是 ValueError。" }, { re: "except", message: "调用时用 except 捕获。" }],
+    hints: [`if age < 0: raise ValueError("年龄不能为负")。`, `except ValueError as e: print(e)。`],
+    solution: `def check_age(age):
+    if age < 0:
+        raise ValueError("年龄不能为负")
+    return age
+
+try:
+    check_age(-1)
+except ValueError as e:
+    print(e)`,
+    solutionNote: "函数里 raise、调用方 except，是「谁发现问题谁报告，谁调用谁决定怎么处理」的分工。"
+  },
+  {
+    id: "own-import-alias", chapter: "ch11", level: "入门",
+    title: "模块的两种导入写法", concept: "import math as m 给模块起短名；from math import sqrt 只拿需要的东西。两种写法都能用。",
+    prompt: "import math as m 输出 16 的平方根；from math import sqrt 输出 25 的平方根。",
+    condition: "输出两行：4.0 和 5.0，两种导入方式各用一次。",
+    starter: `# 用 import math as m 导入，再输出 16 的平方根
+# 用 from math import sqrt 导入，再输出 25 的平方根
+`,
+    expected: `4.0
+5.0`,
+    checks: [{ re: "import math as m", message: "要用 import math as m。" }, { re: "from math import sqrt", message: "要用 from math import sqrt。" }, { re: "sqrt", message: "要调用 sqrt 计算平方根。" }],
+    hints: [`print(m.sqrt(16))`, `print(sqrt(25))`],
+    solution: `import math as m
+from math import sqrt
+print(m.sqrt(16))
+print(sqrt(25))`,
+    solutionNote: "别名太长或太短都不好：import numpy as np 是社区惯例，同一项目里保持一致。"
+  },
+  /* ---- ch12 面向对象基础 +3 ---- */
+  {
+    id: "own-class-account", chapter: "ch12", level: "入门",
+    title: "银行账户类", concept: "类 = 数据（属性）+ 行为（方法）。__init__ 在创建对象时初始化属性，self 指向当前对象。",
+    prompt: "写 Account 类：__init__(owner, balance=0)、deposit(amount) 增加余额、show() 返回「张三 余额 150」；存 100 再存 50 后输出 show()。",
+    condition: "输出 张三 余额 150，必须定义类和方法，不能直接 print 固定文字。",
+    starter: `class Account:
+    # 补全 __init__、deposit、show
+    pass
+
+a = Account("张三", 100)
+a.deposit(50)
+# 输出 a.show()
+`,
+    expected: "张三 余额 150",
+    checks: [{ re: "class Account", message: "要定义 Account 类。" }, { re: "def deposit", message: "要定义 deposit 方法。" }, { re: "self.balance", message: "余额要存放在 self.balance 上。" }],
+    hints: [`__init__(self, owner, balance=0)：self.owner = owner；self.balance = balance。`, `deposit 里写 self.balance += amount；show 返回 f"{self.owner} 余额 {self.balance}"。`],
+    solution: `class Account:
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+
+    def deposit(self, amount):
+        self.balance += amount
+
+    def show(self):
+        return f"{self.owner} 余额 {self.balance}"
+
+a = Account("张三", 100)
+a.deposit(50)
+print(a.show())`,
+    solutionNote: "默认参数 balance=0 让开户不存钱也能创建；方法的第一个参数 self 不能省。"
+  },
+  {
+    id: "own-class-str", chapter: "ch12", level: "入门",
+    title: "用 __str__ 定制打印", concept: "print(对象) 时 Python 会调用 __str__。实现它，对象就能按你希望的样子显示。",
+    prompt: "写 Money 类，__init__(amount) 保存金额，__str__ 返回「88 元」；print(Money(88))。",
+    condition: "输出 88 元，必须实现 __str__，不能直接 print 固定字符串。",
+    starter: `class Money:
+    def __init__(self, amount):
+        self.amount = amount
+
+    # 补全 __str__
+    pass
+
+print(Money(88))
+`,
+    expected: "88 元",
+    checks: [{ re: "__str__", message: "要实现 __str__ 方法。" }, { re: "self.amount", message: "要使用 self.amount 拼返回值。" }],
+    hints: [`def __str__(self): return f"{self.amount} 元"。`, `__str__ 必须返回字符串，不能在里面 print。`],
+    solution: `class Money:
+    def __init__(self, amount):
+        self.amount = amount
+
+    def __str__(self):
+        return f"{self.amount} 元"
+
+print(Money(88))`,
+    solutionNote: "__str__ 面向人看、返回字符串；不要在里面 print，否则 print(对象) 会显示 None。"
+  },
+  {
+    id: "own-class-counter", chapter: "ch12", level: "入门",
+    title: "计数器类", concept: "每个对象有自己独立的属性；self.count 属于当前实例，不同对象的计数互不影响。",
+    prompt: "写 Counter 类：初始化 count=0，add() 让 count 加 1；创建 c 后调用两次 add，最后输出 c.count。",
+    condition: "输出 2，count 必须保存在实例属性上，并通过方法累加。",
+    starter: `class Counter:
+    # 补全 __init__ 和 add
+    pass
+
+c = Counter()
+c.add()
+c.add()
+# 输出 c.count
+`,
+    expected: "2",
+    checks: [{ re: "class Counter", message: "要定义 Counter 类。" }, { re: "self.count", message: "计数要存在 self.count 上。" }, { re: "def add", message: "要定义 add 方法。" }],
+    hints: [`__init__ 里 self.count = 0。`, `add 里 self.count += 1；最后 print(c.count)。`],
+    solution: `class Counter:
+    def __init__(self):
+        self.count = 0
+
+    def add(self):
+        self.count += 1
+
+c = Counter()
+c.add()
+c.add()
+print(c.count)`,
+    solutionNote: "如果 count=0 写在类里而不是 __init__ 里，多个实例会共享同一份计数——属性要放在实例上。"
+  },
+  /* ---- ch13 面向对象进阶 +3 ---- */
+  {
+    id: "own-super-init", chapter: "ch13", level: "进阶",
+    title: "子类复用父类初始化", concept: "继承让子类拥有父类的属性与方法；super().__init__(...) 调用父类构造，不用重复写赋值。",
+    prompt: "Person(name) 有 hello() 返回「你好，name」；Student(Person) __init__(name, grade) 用 super().__init__(name)，intro() 返回「小明 是 5 年级」。输出 s.hello() 和 s.intro()。",
+    condition: "输出两行：你好，小明 / 小明 是 5 年级；Student 必须继承 Person 并用 super().__init__。",
+    starter: `class Person:
+    def __init__(self, name):
+        self.name = name
+
+    def hello(self):
+        return f"你好，{self.name}"
+
+class Student(Person):
+    def __init__(self, name, grade):
+        # 调用父类初始化，再保存 grade
+        pass
+
+    def intro(self):
+        return f"{self.name} 是 {self.grade} 年级"
+
+s = Student("小明", 5)
+print(s.hello())
+print(s.intro())
+`,
+    expected: `你好，小明
+小明 是 5 年级`,
+    checks: [{ re: "class Student\\(Person\\)", message: "Student 要继承 Person。" }, { re: "super\\(\\).__init__", message: "要用 super().__init__(name) 调用父类初始化。" }],
+    hints: [`父类初始化：super().__init__(name)。`, `然后写 self.grade = grade。`],
+    solution: `class Person:
+    def __init__(self, name):
+        self.name = name
+
+    def hello(self):
+        return f"你好，{self.name}"
+
+class Student(Person):
+    def __init__(self, name, grade):
+        super().__init__(name)
+        self.grade = grade
+
+    def intro(self):
+        return f"{self.name} 是 {self.grade} 年级"
+
+s = Student("小明", 5)
+print(s.hello())
+print(s.intro())`,
+    solutionNote: "子类有 __init__ 时，父类的 __init__ 不会自动执行，必须显式调用 super().__init__。"
+  },
+  {
+    id: "own-poly-export", chapter: "ch13", level: "进阶",
+    title: "多态：同一句调用，不同结果", concept: "多态是「不同对象对同一方法有各自实现」；调用方只认方法名，不用 if 判断具体类型。",
+    prompt: "写 PDF 和 Excel 两个类，都有 export()，分别返回「导出 PDF」「导出 Excel」；遍历 [PDF(), Excel()] 输出各自的 export()。",
+    condition: "输出两行：导出 PDF / 导出 Excel，必须用循环调用同名方法 export()。",
+    starter: `class PDF:
+    pass
+
+class Excel:
+    pass
+
+# 补全 export 方法并用循环输出
+`,
+    expected: `导出 PDF
+导出 Excel`,
+    checks: [{ re: "def export", message: "两个类都要有 export 方法。" }, { re: "for ", message: "要用循环遍历对象。" }, { re: "PDF|Excel", message: "要真正定义并使用这两个类。" }],
+    hints: [`每个类里写 def export(self): return "导出 PDF"。`, `for doc in [PDF(), Excel()]: print(doc.export())`],
+    solution: `class PDF:
+    def export(self):
+        return "导出 PDF"
+
+class Excel:
+    def export(self):
+        return "导出 Excel"
+
+for doc in [PDF(), Excel()]:
+    print(doc.export())`,
+    solutionNote: "以后加第三种格式，只要新类也实现 export()，循环那三行完全不用改。"
+  },
+  {
+    id: "own-classmethod", chapter: "ch13", level: "进阶",
+    title: "classmethod 做备用构造器", concept: "@classmethod 的第一个参数是类本身（cls），常用来写出「另一种创建方式」，比如从华氏度创建温度对象。",
+    prompt: "写 Temperature(celsius) 和 @classmethod from_fahrenheit(cls, f)，用 (f-32)*5/9 转换；show() 返回保留一位小数加「度」。输出 Temperature.from_fahrenheit(212).show()。",
+    condition: "输出 100.0 度，必须用 @classmethod 和 cls(...) 创建对象。",
+    starter: `class Temperature:
+    def __init__(self, celsius):
+        self.celsius = celsius
+
+    @classmethod
+    def from_fahrenheit(cls, f):
+        # 用 cls(...) 创建并返回对象
+        pass
+
+    def show(self):
+        return f"{self.celsius:.1f} 度"
+
+print(Temperature.from_fahrenheit(212).show())
+`,
+    expected: "100.0 度",
+    checks: [{ re: "@classmethod", message: "要使用 @classmethod。" }, { re: "from_fahrenheit", message: "要定义 from_fahrenheit 方法。" }, { re: "cls\\(", message: "要用 cls(...) 创建实例。" }],
+    hints: [`return cls((f - 32) * 5 / 9)。`, `@classmethod 写在方法定义上一行。`],
+    solution: `class Temperature:
+    def __init__(self, celsius):
+        self.celsius = celsius
+
+    @classmethod
+    def from_fahrenheit(cls, f):
+        return cls((f - 32) * 5 / 9)
+
+    def show(self):
+        return f"{self.celsius:.1f} 度"
+
+print(Temperature.from_fahrenheit(212).show())`,
+    solutionNote: "用 cls(...) 而不是写死 Temperature(...)，子类继承时备用构造器也能返回子类对象。"
+  },
+  /* ---- ch14 高阶技巧与闭包装饰器 +3 ---- */
+  {
+    id: "own-decorator-syntax", chapter: "ch14", level: "进阶",
+    title: "用 @ 语法写装饰器", concept: "@装饰器 是语法糖：@shout 写在 greet 上，等价于 greet = shout(greet)。",
+    prompt: "写装饰器 shout(fn)：内层 wrap() 调用 fn()，把结果转大写并加感叹号；用 @shout 装饰 greet()，greet 返回 hello，输出 greet()。",
+    condition: "输出 HELLO!，必须用 @shout 语法装饰，并在装饰器里调用原函数。",
+    starter: `def shout(fn):
+    # 定义内层 wrap，调用 fn() 并转大写加 !
+    pass
+
+@shout
+def greet():
+    return "hello"
+
+# 输出 greet()
+`,
+    expected: "HELLO!",
+    checks: [{ re: "@shout", message: "要用 @shout 装饰 greet。" }, { re: "def wrap", message: "装饰器内要定义 wrap。" }, { re: "return wrap", message: "装饰器要返回内层函数。" }],
+    hints: [`def wrap(): return fn().upper() + "!"`, `shout 最后 return wrap。`],
+    solution: `def shout(fn):
+    def wrap():
+        return fn().upper() + "!"
+    return wrap
+
+@shout
+def greet():
+    return "hello"
+
+print(greet())`,
+    solutionNote: "@shout 让 greet 指向 wrap，所以调用 greet() 实际执行 wrap()，原函数被包在里面。"
+  },
+  {
+    id: "own-memo-fib", chapter: "ch14", level: "挑战",
+    title: "给递归加记忆化", concept: "递归会重复算同一个子问题。用字典 memo 把算过的结果存下来，速度立刻从指数级降到线性级。",
+    prompt: "用 memo 字典记忆已算出的 fib(n)（n<=2 返回 1），输出 fib(30)。",
+    condition: "输出 832040，必须用字典 memo 避免重复计算，代码要能处理较大的 n。",
+    starter: `memo = {}
+
+def fib(n):
+    if n <= 2:
+        return 1
+    # 先查 memo，算完再写回 memo
+    pass
+
+print(fib(30))
+`,
+    expected: "832040",
+    checks: [{ re: "memo", message: "要用 memo 字典做记忆化。" }, { re: "def fib", message: "要定义 fib 函数。" }, { re: "in memo", message: "要先检查 n 是否已经在 memo 里。" }],
+    hints: [`if n in memo: return memo[n]`, `memo[n] = fib(n - 1) + fib(n - 2)；最后 return memo[n]。`],
+    solution: `memo = {}
+
+def fib(n):
+    if n <= 2:
+        return 1
+    if n in memo:
+        return memo[n]
+    memo[n] = fib(n - 1) + fib(n - 2)
+    return memo[n]
+
+print(fib(30))`,
+    solutionNote: "没有 memo 时 fib(30) 要递归约 160 万次，加了 memo 只算 29 次——空间换时间是常见套路。"
+  },
+  {
+    id: "own-closure-counter", chapter: "ch14", level: "进阶",
+    title: "闭包做一个计数器", concept: "内层函数能「记住」外层函数的变量，这叫闭包；要修改外层变量得声明 nonlocal。",
+    prompt: "写 make_counter()，内部 count=0，inc() 用 nonlocal count 让它加 1 并返回；创建 c 后连续输出三次 c()。",
+    condition: "输出三行：1 / 2 / 3，必须用闭包和 nonlocal，不能依赖全局变量。",
+    starter: `def make_counter():
+    count = 0
+    def inc():
+        # 用 nonlocal 修改 count 并返回
+        pass
+    return inc
+
+c = make_counter()
+# 连续输出三次 c()
+`,
+    expected: `1
+2
+3`,
+    checks: [{ re: "nonlocal", message: "要用 nonlocal count 修改外层变量。" }, { re: "make_counter", message: "要定义 make_counter。" }, { re: "return inc", message: "要把内层函数返回出去。" }],
+    hints: [`nonlocal count 写在 inc 函数体开头。`, `count += 1 然后 return count；最后 print(c()) 三次。`],
+    solution: `def make_counter():
+    count = 0
+    def inc():
+        nonlocal count
+        count += 1
+        return count
+    return inc
+
+c = make_counter()
+print(c())
+print(c())
+print(c())`,
+    solutionNote: "每次调用 make_counter() 都会创建一份新的 count；c 和别的计数器互不干扰。"
+  },
+  /* ---- ch15 正则表达式（字符串手搓版）+3 ---- */
+  {
+    id: "own-text-clean", chapter: "ch15", level: "入门",
+    title: "清洗多余空格", concept: "strip() 去掉首尾空白；replace(old, new) 替换所有匹配的字符。清洗数据第一步往往就是这俩。",
+    prompt: `raw = "  Python 真好玩  "，用 strip() 去掉首尾空格、replace() 去掉中间的空格，输出 Python真好玩。`,
+    condition: "输出 Python真好玩，必须使用 strip 和 replace。",
+    starter: `raw = "  Python 真好玩  "
+# 去首尾空格，再去掉中间的空格
+`,
+    expected: "Python真好玩",
+    checks: [{ re: "strip", message: "要用 strip() 去首尾空格。" }, { re: "replace", message: "要用 replace() 去中间空格。" }],
+    hints: [`raw.strip() 先去首尾。`, `再 .replace(" ", "") 去掉所有空格。`],
+    solution: `raw = "  Python 真好玩  "
+cleaned = raw.strip().replace(" ", "")
+print(cleaned)`,
+    solutionNote: "strip() 只管两头，中间的空格要靠 replace 或 split/join；别指望 strip 一步到位。"
+  },
+  {
+    id: "own-find-slice", chapter: "ch15", level: "进阶",
+    title: "find 加切片提取编号", concept: "find(子串) 返回第一次出现的位置，找不到返回 -1；配合切片 s[start:end] 就能截出中间一段。",
+    prompt: `s = "发票编号:FIN-2026-014，金额:8500元"，用 find() 定位并切片，输出 FIN-2026-014。`,
+    condition: "输出 FIN-2026-014，必须用 find() 和切片，不能用正则或 split 直接切。",
+    starter: `s = "发票编号:FIN-2026-014，金额:8500元"
+# 用 find 找到 FIN 的开始和中文逗号的位置，再切片输出
+`,
+    expected: "FIN-2026-014",
+    checks: [{ re: "find", message: "要用 find() 定位。" }, { re: "\\[.*:.*\\]", message: "要用切片 s[start:end] 截取。" }],
+    hints: [`start = s.find("FIN")`, `end = s.find("，")；print(s[start:end])。`],
+    solution: `s = "发票编号:FIN-2026-014，金额:8500元"
+start = s.find("FIN")
+end = s.find("，")
+print(s[start:end])`,
+    solutionNote: "find 返回 -1 时切片会悄悄取错位置，真实项目里要判断 if start == -1 再处理。"
+  },
+  {
+    id: "own-format-check", chapter: "ch15", level: "进阶",
+    title: "校验发票编号格式", concept: "split(分隔符) 按分隔符拆成列表；isdigit() 判断字符串是否全为数字；and 把条件组合起来。",
+    prompt: `code = "INV-2026-001"，用 split("-") 拆成三段，检查第一段是 INV、后两段都是数字，输出 True。`,
+    condition: "输出 True，必须用 split、isdigit 和 and 组合判断，不能直接 print True。",
+    starter: `code = "INV-2026-001"
+# 拆分并校验格式，输出布尔结果
+`,
+    expected: "True",
+    checks: [{ re: "split", message: "要用 split("-") 拆分。" }, { re: "isdigit", message: "要用 isdigit() 判断数字。" }, { re: "and", message: "要用 and 组合多个条件。" }],
+    hints: [`parts = code.split("-")`, `ok = len(parts) == 3 and parts[0] == "INV" and parts[1].isdigit() and parts[2].isdigit()。`],
+    solution: `code = "INV-2026-001"
+parts = code.split("-")
+ok = len(parts) == 3 and parts[0] == "INV" and parts[1].isdigit() and parts[2].isdigit()
+print(ok)`,
+    solutionNote: "真实项目校验会写成正则 ^INV-\\d{4}-\\d{3}$；先用 split 和 isdigit 手搓一遍，正则才不神秘。"
+  },
+  /* ---- ch16 数据库 SQL 入门 +3 ---- */
+  {
+    id: "own-sql-update", chapter: "ch16", level: "入门",
+    title: "写一条 UPDATE 语句", concept: "UPDATE 表 SET 列 = 值 WHERE 条件；WHERE 限定改哪一行，漏写会改全表，非常危险。",
+    prompt: "id = 3，salary = 9000，用 f-string 拼出 UPDATE employees SET salary = 9000 WHERE id = 3 并输出。",
+    condition: "输出完整 UPDATE 语句，salary 和 id 必须来自变量。",
+    starter: `id = 3
+salary = 9000
+# 用 f-string 拼 UPDATE 语句并输出
+`,
+    expected: "UPDATE employees SET salary = 9000 WHERE id = 3",
+    checks: [{ re: "\\{salary\\}", message: "工资要来自变量 {salary}。" }, { re: "\\{id\\}", message: "id 要来自变量 {id}。" }, { re: "f\"", message: "要用 f-string 拼语句（引号前写 f）。" }],
+    hints: [`f"UPDATE employees SET salary = {salary} WHERE id = {id}"。`, `别漏掉 WHERE 后面的 id = ...。`],
+    solution: `id = 3
+salary = 9000
+sql = f"UPDATE employees SET salary = {salary} WHERE id = {id}"
+print(sql)`,
+    solutionNote: "写 UPDATE 先写 WHERE 再写 SET，养成习惯，避免一次改掉整张表。"
+  },
+  {
+    id: "own-sql-group", chapter: "ch16", level: "进阶",
+    title: "写 GROUP BY 分组统计", concept: "GROUP BY 把同组行聚在一起，COUNT(*) 数每组有多少行，常见于「按部门统计人数」这类报表。",
+    prompt: `table = "employees"，用 f-string 拼出 SELECT dept, COUNT(*) FROM employees GROUP BY dept 并输出。`,
+    condition: "输出完整 GROUP BY 语句，表名必须来自变量 table，包含 COUNT(*)。",
+    starter: `table = "employees"
+# 用 f-string 拼分组统计语句并输出
+`,
+    expected: "SELECT dept, COUNT(*) FROM employees GROUP BY dept",
+    checks: [{ re: "\\{table\\}", message: "表名要来自变量 {table}。" }, { re: "f\"", message: "用 f-string 拼语句（引号前写 f）。" }, { re: "print", message: "要输出拼好的语句。" }],
+    hints: [`f"SELECT dept, COUNT(*) FROM {table} GROUP BY dept"。`, `COUNT(*) 里的 * 表示「整行」。`],
+    solution: `table = "employees"
+sql = f"SELECT dept, COUNT(*) FROM {table} GROUP BY dept"
+print(sql)`,
+    solutionNote: "SELECT 里非聚合列要和 GROUP BY 对上：查 dept 就按 dept 分组，否则数据库会报错。"
+  },
+  {
+    id: "own-query-filter-rows", chapter: "ch16", level: "入门",
+    title: "用循环模拟 WHERE", concept: "SQL 的 WHERE 在 Python 里就是遍历 + if：同一份数据，换一种表达方式。",
+    prompt: `rows 是三条工资记录，筛出「财务部」且 salary > 8000 的人，输出姓名。`,
+    condition: "输出 张三，必须遍历 rows 并用 and 组合两个条件。",
+    starter: `rows = [
+    {"name": "张三", "dept": "财务部", "salary": 8500},
+    {"name": "李四", "dept": "人事部", "salary": 9000},
+    {"name": "王五", "dept": "财务部", "salary": 7000},
+]
+# 筛出财务部且工资大于 8000 的人，输出姓名
+`,
+    expected: "张三",
+    checks: [{ re: "for ", message: "要遍历 rows。" }, { re: "if ", message: "要用 if 过滤。" }, { re: "and", message: "要用 and 组合部门和工资两个条件。" }, { re: "8000", message: "要判断工资大于 8000。" }],
+    hints: [`for r in rows:`, `if r["dept"] == "财务部" and r["salary"] > 8000: print(r["name"])`],
+    solution: `rows = [
+    {"name": "张三", "dept": "财务部", "salary": 8500},
+    {"name": "李四", "dept": "人事部", "salary": 9000},
+    {"name": "王五", "dept": "财务部", "salary": 7000},
+]
+for r in rows:
+    if r["dept"] == "财务部" and r["salary"] > 8000:
+        print(r["name"])`,
+    solutionNote: "SQL 的 WHERE dept = \"财务部\" AND salary > 8000 翻译成 Python 就是这一句 if。"
+  },
+  /* ---- ch17 数据可视化案例 +3 ---- */
+  {
+    id: "own-text-bar", chapter: "ch17", level: "入门",
+    title: "打印文本柱状图", concept: "没装图表库也能看数据：值除以单位长度得到个数，用字符串乘法画出横条。",
+    prompt: `data = {"1月": 120, "2月": 90, "3月": 150}，每行输出「月份 + 空格 + # 柱」，每 10 个单位画一个 #。`,
+    condition: "输出 1月 ############ / 2月 ######### / 3月 ###############，必须用 // 和字符串乘法计算。",
+    starter: `data = {"1月": 120, "2月": 90, "3月": 150}
+# 遍历 data，每 10 个单位画一个 #
+`,
+    expected: `1月 ############
+2月 #########
+3月 ###############`,
+    checks: [{ re: "\\*", message: "要用字符串乘法画柱子。" }, { re: "//", message: "用整除 // 算柱子长度。" }, { re: "items", message: "用 data.items() 遍历月份和数值。" }],
+    hints: [`for month, value in data.items():`, `print(month, "#" * (value // 10))。`],
+    solution: `data = {"1月": 120, "2月": 90, "3月": 150}
+for month, value in data.items():
+    print(month, "#" * (value // 10))`,
+    solutionNote: "文本柱状图也能发现趋势：3 月明显最高；学 matplotlib 后，同一份数据换成柱状图库即可。"
+  },
+  {
+    id: "own-top2-sales", chapter: "ch17", level: "进阶",
+    title: "取销量最高的前两名", concept: "sorted(..., key=..., reverse=True) 按指定字段降序排；[:2] 切片取前两名。",
+    prompt: `sales = [("甲", 120), ("乙", 200), ("丙", 150)]，按金额降序取前两名，每行输出「名字: 金额」。`,
+    condition: "输出 乙: 200 / 丙: 150，必须用 sorted + key + lambda 排序，不能手写结果。",
+    starter: `sales = [("甲", 120), ("乙", 200), ("丙", 150)]
+# 按金额从高到低排序，取前两名并输出
+`,
+    expected: `乙: 200
+丙: 150`,
+    checks: [{ re: "sorted", message: "要用 sorted 排序。" }, { re: "lambda", message: "要用 lambda 指定按金额排序。" }, { re: "reverse", message: "要降序排列。" }],
+    hints: [`sorted(sales, key=lambda p: p[1], reverse=True)`, `结果 [:2]，然后 for name, amount in top: print(f"{name}: {amount}")。`],
+    solution: `sales = [("甲", 120), ("乙", 200), ("丙", 150)]
+top = sorted(sales, key=lambda p: p[1], reverse=True)[:2]
+for name, amount in top:
+    print(f"{name}: {amount}")`,
+    solutionNote: "reverse=True 是降序；切片 [:2] 不会改动原列表，原数据还在。"
+  },
+  {
+    id: "own-mom-growth", chapter: "ch17", level: "进阶",
+    title: "算月度环比增长率", concept: "环比 =（本月 - 上月）÷ 上月；遍历从下标 1 开始，用 i-1 取上个月。",
+    prompt: `months = ["1月", "2月", "3月"]，values = [100, 120, 150]，算 2 月和 3 月的环比增长率（一位小数，带 %）。`,
+    condition: "输出 2月环比 20.0% / 3月环比 25.0%，必须用循环计算，不能手写结果。",
+    starter: `months = ["1月", "2月", "3月"]
+values = [100, 120, 150]
+# 从第 2 个月开始，算环比并输出
+`,
+    expected: `2月环比 20.0%
+3月环比 25.0%`,
+    checks: [{ re: "range", message: "要用 range 遍历下标。" }, { re: "len", message: "用 len(values) 取长度。" }, { re: "100", message: "环比要乘 100 转成百分比。" }],
+    hints: [`for i in range(1, len(values)):`, `growth = (values[i] - values[i-1]) / values[i-1] * 100；print(f"{months[i]}环比 {growth:.1f}%")。`],
+    solution: `months = ["1月", "2月", "3月"]
+values = [100, 120, 150]
+for i in range(1, len(values)):
+    growth = (values[i] - values[i - 1]) / values[i - 1] * 100
+    print(f"{months[i]}环比 {growth:.1f}%")`,
+    solutionNote: "环比只看相邻两期；要看去年的同期要算同比。增长率是百分比，输出时别忘了乘 100。"
+  },
+  /* ---- ch18 综合实战项目 +3 ---- */
+  {
+    id: "own-group-dept", chapter: "ch18", level: "进阶",
+    title: "按部门汇总工资", concept: "分组统计 = 遍历 + 字典累加。用 dict.get(key, 0) 给新部门一个初始值，比 if 判断更简洁。",
+    prompt: "rows 是 6 条工资记录（财务部 8000/9500、人事部 7000/8000、技术部 11000/10000），按部门汇总并在每行输出「部门 总额」。",
+    condition: "输出 财务部 17500 / 人事部 15000 / 技术部 21000，顺序按部门首次出现；必须用字典累加。",
+    starter: `rows = [
+    {"name": "甲", "dept": "财务部", "salary": 8000},
+    {"name": "乙", "dept": "人事部", "salary": 7000},
+    {"name": "丙", "dept": "技术部", "salary": 11000},
+    {"name": "丁", "dept": "财务部", "salary": 9500},
+    {"name": "戊", "dept": "人事部", "salary": 8000},
+    {"name": "己", "dept": "技术部", "salary": 10000},
+]
+# 按部门累加，再输出每个部门的总工资
+`,
+    expected: `财务部 17500
+人事部 15000
+技术部 21000`,
+    checks: [{ re: "for ", message: "要遍历 rows。" }, { re: "get\\(", message: "用 dict.get(部门, 0) 做累加。" }, { re: "items", message: "用 totals.items() 输出结果。" }],
+    hints: [`totals[d] = totals.get(d, 0) + r["salary"]`, `for d, total in totals.items(): print(f"{d} {total}")。`],
+    solution: `rows = [
+    {"name": "甲", "dept": "财务部", "salary": 8000},
+    {"name": "乙", "dept": "人事部", "salary": 7000},
+    {"name": "丙", "dept": "技术部", "salary": 11000},
+    {"name": "丁", "dept": "财务部", "salary": 9500},
+    {"name": "戊", "dept": "人事部", "salary": 8000},
+    {"name": "己", "dept": "技术部", "salary": 10000},
+]
+totals = {}
+for r in rows:
+    d = r["dept"]
+    totals[d] = totals.get(d, 0) + r["salary"]
+for d, total in totals.items():
+    print(f"{d} {total}")`,
+    solutionNote: "字典保留插入顺序，所以部门按第一次出现的顺序输出；要按金额排序，可以再 sorted(totals.items(), key=...)。"
+  },
+  {
+    id: "own-report-raise", chapter: "ch18", level: "挑战",
+    title: "报表前的数据校验", concept: "真实财务数据常有负数等脏数据。在计算入口 raise，再由调用方捕获并输出可读的错误信息。",
+    prompt: `写 bonus(salary)：salary < 0 时 raise ValueError("工资不能为负")，否则返回 salary * 0.1；在 try 里调用 bonus(-100)，except 捕获后输出「数据有误：工资不能为负」。`,
+    condition: "输出 数据有误：工资不能为负，必须在 bonus 里 raise ValueError 并在 try/except 中捕获。",
+    starter: `def bonus(salary):
+    # 工资为负时 raise ValueError("工资不能为负")
+    pass
+
+try:
+    bonus(-100)
+except ValueError as e:
+    # 输出 数据有误：<异常信息>
+`,
+    expected: "数据有误：工资不能为负",
+    checks: [{ re: "raise", message: "要在 bonus 里 raise。" }, { re: "ValueError", message: "异常类型是 ValueError。" }, { re: "except", message: "要用 except 捕获。" }, { re: "bonus", message: "要调用 bonus 函数。" }],
+    hints: [`if salary < 0: raise ValueError("工资不能为负")`, `except ValueError as e: print(f"数据有误：{e}")`],
+    solution: `def bonus(salary):
+    if salary < 0:
+        raise ValueError("工资不能为负")
+    return salary * 0.1
+
+try:
+    bonus(-100)
+except ValueError as e:
+    print(f"数据有误：{e}")`,
+    solutionNote: "让错误在数据入口就暴露，比算出一个错数字更安全；错误信息要写清原因，方便排查。"
+  },
+  {
+    id: "own-format-csv", chapter: "ch18", level: "入门",
+    title: "把记录拼成 CSV 文本", concept: "CSV 每行一条记录、字段用逗号分隔。用列表收集每行，再用 \".join(lines) 一次拼成多行文本。",
+    prompt: "rows 是两条工资记录（张三 8000、李四 9500），拼成 CSV 文本并输出：第一行 张三,8000，第二行 李四,9500。",
+    condition: "输出两行 张三,8000 / 李四,9500，必须 append 到 lines 再用 join 拼接。",
+    starter: `rows = [{"name": "张三", "salary": 8000}, {"name": "李四", "salary": 9500}]
+lines = []
+# 把每条记录拼成「姓名,工资」加入 lines，再输出多行文本
+`,
+    expected: `张三,8000
+李四,9500`,
+    checks: [{ re: "append", message: "要用 append 收集每一行。" }, { re: "join", message: "要用 join 拼接多行。" }, { re: "str", message: "用 str() 把工资转成文本。" }],
+    hints: [`lines.append(f'{r["name"]},{str(r["salary"])}')`, `print("\\n".join(lines))`],
+    solution: `rows = [{"name": "张三", "salary": 8000}, {"name": "李四", "salary": 9500}]
+lines = []
+for r in rows:
+    lines.append(f'{r["name"]},{str(r["salary"])}')
+print("\\n".join(lines))`,
+    solutionNote: "真实项目直接用 csv 模块写文件，因为它会处理字段里的逗号和引号；这里手拼一遍是理解原理。"
   }
 ];
 

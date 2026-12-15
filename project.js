@@ -4,13 +4,12 @@
  * 所以这里只给讲解、完整代码、数据集下载和「每步该看到什么」。
  *
  * 数据来自 data-project.js 的 PROJECT 常量。
- * 进度存 localStorage：做到第几步、每步的代码有没有改过。
+ * 进度存 localStorage，记录浏览位置、已完成步骤和已领奖励。
  */
 (function () {
   if (typeof document === "undefined") { module.exports = {}; return; }
 
   const STORE_KEY = "wb-project-progress";
-  const STEP_KEY = "wb-project-step";
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, ch =>
@@ -60,13 +59,17 @@
     progress[P.id] ??= { done: [], step: 0, notes: {} };
     const st = progress[P.id];
 
-    /* 做到第几步：优先用上次停下的位置 */
-    let cur = Math.min(st.step || 0, P.steps.length - 1);
-    if (st.done.length && cur < st.done.length) cur = st.done.length;
+    // 完成数量和浏览位置相互独立。全部完成后，数量已经超出步骤下标范围。
+    const validStep = i => Number.isInteger(i) && i >= 0 && i < P.steps.length;
+    let cur = validStep(st.step) ? st.step : 0;
+    // 旧版只保存勾选记录，已完成的步骤视为已领过奖励。
+    st.rewarded ??= st.done.slice();
+    st.rubric ??= {};
 
     function render() {
       const step = P.steps[cur];
       const doneCount = st.done.length;
+      const rubricDone = (P.rubric || []).filter(item => st.rubric[item.id]).length;
       const pct = Math.round(doneCount / P.steps.length * 100);
 
       root.innerHTML = `
@@ -173,17 +176,43 @@
             <h3>还能往下做什么</h3>
             <ul class="pj-extend">${P.extend.map(e => `<li>${esc(e)}</li>`).join("")}</ul>
           </div>` : ""}
+          ${(P.rubric || []).length ? `
+          <div class="pj-card pj-rubric${rubricDone === P.rubric.length ? " is-complete" : ""}">
+            <h3>验收清单 <span class="pj-rubric-progress" data-pj-rubric-progress>${rubricDone} / ${P.rubric.length}</span></h3>
+            <p class="pj-rubric-hint">自己逐项确认，全部能勾上再写进简历；勾选只做自查，不发经验值。</p>
+            <div class="pj-rubric-list">${P.rubric.map(item => `
+              <label class="pj-rubric-item"><input type="checkbox" data-pj-rubric="${esc(item.id)}"${st.rubric[item.id] ? " checked" : ""}><span>${esc(item.label)}</span></label>`).join("")}
+            </div>
+          </div>` : ""}
         </section>
 
         <p class="pj-foot">这个项目要在本地跑：浏览器版解释器装不了 pandas。学完每一步的思路，把代码复制到 .py 文件里，在终端 <code>python 文件名.py</code>。</p>
       `;
     }
 
+    root.addEventListener("change", e => {
+      const cb = e.target.closest ? e.target.closest("[data-pj-rubric]") : null;
+      if (!cb || !Array.isArray(P.rubric)) return;
+      const item = P.rubric.find(x => x.id === cb.dataset.pjRubric);
+      if (!item) return;
+      st.rubric ??= {};
+      st.rubric[item.id] = cb.checked;
+      save(progress);
+      const done = P.rubric.filter(x => st.rubric[x.id]).length;
+      const prog = root.querySelector("[data-pj-rubric-progress]");
+      if (prog) prog.textContent = `${done} / ${P.rubric.length}`;
+      const card = root.querySelector(".pj-rubric");
+      if (card) card.classList.toggle("is-complete", done === P.rubric.length);
+      if (done === P.rubric.length && cb.checked && typeof toast === "function") {
+        toast("验收清单全部确认，可以交付了");
+      }
+    });
+
     root.addEventListener("click", e => {
       const t = e.target;
       const dl = t.closest("[data-pj-dl]");
       if (dl) {
-        const ds = P.datasets[+dl.dataset.dl];
+        const ds = P.datasets[Number(dl.dataset.pjDl)];
         download(ds.name, csvFor(ds), "text/csv");
         if (typeof toast === "function") toast(`已下载 ${ds.name}，放到你的代码同一个文件夹`);
         return;
@@ -206,7 +235,10 @@
           st.done = st.done.filter(i => i !== cur);
         } else {
           st.done.push(cur);
-          if (typeof addXP === "function") addXP(8, "项目进度");
+          if (!st.rewarded.includes(cur) && typeof addXP === "function") {
+            st.rewarded.push(cur);
+            addXP(8, "项目进度");
+          }
           if (typeof toast === "function") toast(`第 ${cur + 1} 步完成`);
         }
         save(progress);

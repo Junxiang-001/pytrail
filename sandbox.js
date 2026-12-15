@@ -373,14 +373,20 @@
     let activeDraft = null;          // 当前草稿名；null = 还没命名的新代码
     let dirty = false;               // 和上次存草稿时相比有没有改动
     let saveTimer = null;
+    let restored = false;
+    window.addEventListener("wb-sandbox-restored", () => {
+      restored = true;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    });
 
     /* ---------- 自动保存（600ms 防抖） ---------- */
     function saveCurrentNow() {
+      if (restored) return false;
       clearTimeout(saveTimer);
       saveTimer = null;
       const ok = lsSet(LS_CURRENT, editor.value);
-      lsSet(LS_INPUTS, inputsEl.value);
-      return ok;
+      return lsSet(LS_INPUTS, inputsEl.value) && ok;
     }
     function scheduleSave() {
       clearTimeout(saveTimer);
@@ -669,12 +675,13 @@
       if (btn) loadExample(btn.dataset.example);
     });
 
-    /* 关页面前把还没落盘的改动存掉 */
-    window.addEventListener("beforeunload", () => { saveCurrentNow(); });
+    // 导出或退出前只写尚未保存的编辑，避免用未改动的页面覆盖已保存的内容。
+    window.__wbFlushSandbox = () => saveTimer === null || saveCurrentNow();
+    window.addEventListener("beforeunload", window.__wbFlushSandbox);
 
     /* ---------- 启动：恢复上次的代码 / 输入 / 草稿 ---------- */
     const savedCode = lsGet(LS_CURRENT);
-    editor.value = savedCode !== null && savedCode !== "" ? savedCode : DEFAULT_CODE;
+    editor.value = savedCode ?? DEFAULT_CODE;
     const savedInputs = lsGet(LS_INPUTS);
     if (savedInputs) inputsEl.value = savedInputs;
 

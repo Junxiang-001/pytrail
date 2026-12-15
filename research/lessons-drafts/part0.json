@@ -9,11 +9,11 @@
         "out": "Hello, Python!",
         "watch": "电脑一字不差地复述了引号里的话，连感叹号都没丢。",
         "ask": {
-          "q": "先猜一猜：运行后会打印什么？",
+          "q": "先猜一猜：去掉引号，写成 print(Hello)，会怎样？",
           "options": [
-            "Hello, Python!",
-            "hello python",
-            "什么都不打印"
+            "报错：电脑不认识 Hello 这个词",
+            "照样打印 Hello",
+            "只打印一个空行"
           ],
           "a": 0
         },

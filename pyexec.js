@@ -1108,9 +1108,14 @@
     raise("TypeError", `in 不能用在这里：${typeName(container)} 不是可遍历的容器`, line);
   }
 
+  // Python 按 Unicode 码点计数。常见的中文和英文可以直接用原字符串，
+  // 含代理对时才需要拆成码点数组，避免把一个表情切成两半。
+  function stringSeq(s) {
+    return /[\uD800-\uDBFF]/.test(s) ? Array.from(s) : s;
+  }
   function iterate(v, line) {
     if (Array.isArray(v)) return v.slice();
-    if (typeof v === "string") return v.split("");
+    if (typeof v === "string") return Array.from(v);
     if (v instanceof PyTuple) return v.items.slice();
     if (v instanceof PyBytes) return [...v.data].map(x => BigInt(x));   // 遍历 bytes 得到 int
     if (v instanceof PyDict) {
@@ -1124,7 +1129,7 @@
   }
 
   function length(v, line) {
-    if (typeof v === "string") return BigInt(v.length);
+    if (typeof v === "string") return BigInt(stringSeq(v).length);
     if (Array.isArray(v)) return BigInt(v.length);
     if (v instanceof PyTuple) return BigInt(v.items.length);
     if (v instanceof PyDict) return BigInt(v.map.size);
@@ -1468,7 +1473,7 @@
       }
       if (matched) continue;
 
-      raise("SyntaxError", `第 ${line} 行有个看不懂的字符：「${c}」。中文标点（，。；：！？）不能出现在代码里，要换成英文的 , . ; : ! ?`, line);
+      raise("SyntaxError", `第 ${line} 行有个看不懂的字符：「${c}」。它在引号外面——搭代码结构的括号、引号、逗号、冒号只认英文半角 ( ) " ' , : 。引号里面的中文标点不受影响，print("你好，Python！") 本身就是对的。`, line);
     }
 
     if (toks.length && toks[toks.length - 1].t !== "NEWLINE" && toks[toks.length - 1].t !== "DEDENT") push("NEWLINE");
@@ -2343,8 +2348,8 @@
 
   function getItem(obj, key, line) {
     if (typeof obj === "string") {
-      const i = normIndex(key, obj.length, line);
-      return obj[i];
+      const seq = stringSeq(obj);
+      return seq[normIndex(key, seq.length, line)];
     }
     if (Array.isArray(obj)) return obj[normIndex(key, obj.length, line)];
     if (obj instanceof PyTuple) return obj.items[normIndex(key, obj.items.length, line)];
@@ -2374,8 +2379,8 @@
   function sliceIt(obj, lower, upper, step, scope, line) {
     const isStr = typeof obj === "string";
     const isBytes = obj instanceof PyBytes;
-    let seq = isStr ? obj : (isBytes ? obj.data : (Array.isArray(obj) ? obj : (obj instanceof PyTuple ? obj.items : null)));
-    if (!seq) raise("TypeError", `${typeName(obj)} 不支持切片`, line);
+    const seq = isStr ? stringSeq(obj) : (isBytes ? obj.data : (Array.isArray(obj) ? obj : (obj instanceof PyTuple ? obj.items : null)));
+    if (seq === null) raise("TypeError", `${typeName(obj)} 不支持切片`, line);
     const len = seq.length;
     const stBig = step === null ? 1n : sliceBound(step, scope, line);
     if (stBig === 0n) raise("ValueError", "切片步长不能是 0", line);
@@ -2422,6 +2427,9 @@
     raise("TypeError", `${what} 的宽度必须是整数，你给的是 ${typeName(v)}`, line);
   }
 
+  function stringOffset(s, offset) {
+    return offset < 0 ? -1n : BigInt(stringSeq(s.slice(0, offset)).length);
+  }
   const STR_METHODS = {
     strip: (s) => builtin("strip", (a) => {
       const chars = a.length ? a[0] : null;
@@ -2465,14 +2473,14 @@
       }
       return out;
     }),
-    find: (s) => builtin("find", (a) => BigInt(s.indexOf(String(a[0])))),
-    rfind: (s) => builtin("rfind", (a) => BigInt(s.lastIndexOf(String(a[0])))),
+    find: (s) => builtin("find", (a) => stringOffset(s, s.indexOf(String(a[0])))),
+    rfind: (s) => builtin("rfind", (a) => stringOffset(s, s.lastIndexOf(String(a[0])))),
     index: (s, line) => builtin("index", (a) => {
       const i = s.indexOf(String(a[0]));
       if (i < 0) raise("ValueError", `substring not found：字符串里找不到「${a[0]}」`, line);
-      return BigInt(i);
+      return stringOffset(s, i);
     }),
-    count: (s) => builtin("count", (a) => BigInt(s.split(String(a[0])).length - 1)),
+    count: (s) => builtin("count", (a) => BigInt(a[0] === "" ? stringSeq(s).length + 1 : s.split(String(a[0])).length - 1)),
     startswith: (s) => builtin("startswith", (a) => s.startsWith(String(a[0]))),
     endswith: (s) => builtin("endswith", (a) => s.endsWith(String(a[0]))),
     isdigit: (s) => builtin("isdigit", () => s.length > 0 && /^\d+$/.test(s)),
@@ -3943,6 +3951,42 @@
   /* ============================================================
      内建函数
      ============================================================ */
+  // 常用函数的离线帮助，签名和正文取自 CPython 3.14 的 help()。
+  const BUILTIN_HELP = Object.freeze({
+    print: `print(*args, sep=' ', end='\\n', file=None, flush=False)
+    Prints the values to a stream, or to sys.stdout by default.
+
+    sep
+      string inserted between values, default a space.
+    end
+      string appended after the last value, default a newline.
+    file
+      a file-like object (stream); defaults to the current sys.stdout.
+    flush
+      whether to forcibly flush the stream.`,
+    len: `len(obj, /)
+    Return the number of items in a container.`,
+    input: `input(prompt='', /)
+    Read a string from standard input.  The trailing newline is stripped.
+
+    The prompt string, if given, is printed to standard output without a
+    trailing newline before reading input.
+
+    If the user hits EOF (*nix: Ctrl-D, Windows: Ctrl-Z+Return), raise EOFError.
+    On *nix systems, readline is used if available.`,
+    sum: `sum(iterable, /, start=0)
+    Return the sum of a 'start' value (default: 0) plus an iterable of numbers
+
+    When the iterable is empty, return the start value.
+    This function is intended specifically for use with numeric values and may
+    reject non-numeric types.`,
+    round: `round(number, ndigits=None)
+    Round a number to a given precision in decimal digits.
+
+    The return value is an integer if ndigits is omitted or None.  Otherwise
+    the return value has the same type as the number.  ndigits may be negative.`
+  });
+
   function buildBuiltins(ctx) {
     const B = {};
     const def = (name, fn) => { B[name] = builtin(name, fn); };
@@ -4094,10 +4138,25 @@
       return d;
     });
     def("sum", (a, k, line) => {
-      const seq = iterate(a[0], line);
-      let total = a.length > 1 ? a[1] : 0n;
-      for (const x of seq) total = binop("+", total, x, line);
-      return total;
+      if (!a.length || a.length > 2 || (a.length === 2 && k.has("start")) || k.size > Number(k.has("start"))) {
+        raise("TypeError", "sum() 需要可迭代对象，起始值 start 只能指定一次。", line);
+      }
+      let total = a.length === 2 ? a[1] : (k.has("start") ? k.get("start") : 0n);
+      if (typeof total === "string" || total instanceof PyBytes) {
+        raise("TypeError", "sum() 不能拼接字符串或 bytes，拼接文字请用 join()。", line);
+      }
+      // 和 Python 3.12+ 一样，整数阶段保持精确。转成浮点后，另存每次加法舍入掉的低位。
+      let correction = 0;
+      for (const x of iterate(a[0], line)) {
+        if (!isFloat(total) || !isNum(x)) {
+          total = binop("+", total, x, line);
+          continue;
+        }
+        const hi = total.v, value = fval(x), next = hi + value;
+        correction += Math.abs(hi) >= Math.abs(value) ? (hi - next) + value : (value - next) + hi;
+        total = new PyFloat(next);
+      }
+      return correction && Number.isFinite(correction) ? new PyFloat(total.v + correction) : total;
     });
     def("max", (a, k, line) => pick(a, k, line, 1));
     def("min", (a, k, line) => pick(a, k, line, -1));
@@ -4463,6 +4522,10 @@
     });
     def("help", (a, k, line) => {
       const v = a.length ? a[0] : null;
+      if (v && v.__builtin && Object.hasOwn(BUILTIN_HELP, v.name)) {
+        ctx.push(`Help on built-in function ${v.name} in module builtins:\n\n${BUILTIN_HELP[v.name]}\n\n`);
+        return null;
+      }
       const name = v ? (v instanceof PyType || v instanceof PyClass ? v.name : (v.__builtin ? v.name : typeName(v))) : "help";
       ctx.push(`Help on ${v instanceof PyType || v instanceof PyClass ? "class" : "object"} ${name}:\n`);
       ctx.push(`浏览器练习场里没有完整的帮助文档。\n`);

@@ -118,6 +118,48 @@ test('重复打开只复用本项目的本机助手，拒绝其他页面调用�
   } finally { server.close(); }
 });
 
+test('本机自动保存：学习进度 JSON 与每章笔记 .md（只接受本机同源）', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-data-'));
+  const server = require('node:http').createServer(createApp({ dataDir: tmp }).handler);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (p, obj) => fetch(base + p, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: JSON.stringify(obj)
+  });
+  try {
+    const empty = await (await fetch(base + '/api/state')).json();
+    assert.equal(empty.exists, false);
+
+    const backup = { app: 'python-study-workbench', version: 3, exportedAt: '2026-12-15T00:00:00.000Z', stores: {}, preferences: { darkMode: false } };
+    const saved = await (await post('/api/state', { backup })).json();
+    assert.ok(saved.savedAt > 0);
+    const got = await (await fetch(base + '/api/state')).json();
+    assert.equal(got.exists, true);
+    assert.deepEqual(got.backup, backup);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, '学习进度.json'), 'utf8')).backup.version, 3);
+
+    const title = '初识 Python 与环境搭建';
+    const note = await (await post('/api/note', { chapter: 'ch01', title, content: '## 测试\n\nprint(1)' })).json();
+    assert.equal(note.file, '笔记/ch01-初识 Python 与环境搭建.md');
+    assert.equal(fs.readFileSync(path.join(tmp, '笔记', 'ch01-初识 Python 与环境搭建.md'), 'utf8'), '## 测试\n\nprint(1)');
+    const cleared = await (await post('/api/note', { chapter: 'ch01', title, content: '  ' })).json();
+    assert.equal(cleared.removed, true);
+    assert.equal(fs.existsSync(path.join(tmp, '笔记', 'ch01-初识 Python 与环境搭建.md')), false);
+
+    const trav = await (await post('/api/note', { chapter: 'ch02', title: '../../evil', content: 'x' })).json();
+    assert.ok(trav.file.startsWith('笔记/ch02-') && !trav.file.includes('/../') && !trav.file.includes('\\'));
+
+    assert.equal((await post('/api/note', { chapter: '../x', title: 'x', content: 'x' })).status, 400);
+    assert.equal((await post('/api/state', { backup: { app: 'other' } })).status, 400);
+    assert.equal((await fetch(base + '/api/state', { method: 'POST', body: 'not json' })).status, 400);
+    assert.equal((await fetch(base + '/api/state', { headers: { Origin: 'https://example.test' } })).status, 403);
+    assert.equal((await fetch(base + '/api/note', { headers: { Origin: 'https://example.test' } })).status, 403);
+  } finally {
+    server.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test("联网集成：真实取流 ≥720P（HD_LIVE=1 时运行）", { skip: !process.env.HD_LIVE }, async () => {
   const app = createApp({ cookieFile: path.join(os.tmpdir(), "hd-live-none-" + Date.now() + ".txt") });
   const http = require("node:http");

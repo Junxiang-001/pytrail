@@ -32,7 +32,8 @@ const CHAPTER_VIDEOS = {
    {
     "p": 4,
     "t": "Python环境安装(Windows)",
-    "d": 396
+    "d": 396,
+    "later": true
    },
    {
     "p": 5,
@@ -69,13 +70,15 @@ const CHAPTER_VIDEOS = {
    {
     "p": 11,
     "t": "PyCharm开发工具的安装和基础使用",
-    "d": 706
+    "d": 706,
+    "later": true
    },
    {
     "p": 12,
     "t": "【拓展】PyCharm的基础使用",
     "d": 540,
-    "opt": true
+    "opt": true,
+    "later": true
    },
    {
     "p": 13,

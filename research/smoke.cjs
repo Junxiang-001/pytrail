@@ -16,7 +16,7 @@ const blockExternal = requestInterceptor(async (request) => {
 const ROOT = path.join(__dirname, '..');
 const errors = [];
 
-function makeDom(hash, seed) {
+function makeDom(hash, seed, extraStores = {}) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => {
     const msg = String(e && e.message || e);
@@ -36,6 +36,7 @@ function makeDom(hash, seed) {
       // jsdom 视 file:// 为 opaque origin 禁用 localStorage（真实浏览器允许）。
       // 用内存 stub 模拟，应用逻辑照常跑。
       const mem = new Map(seed ? [['pystudy.v1', JSON.stringify(seed)]] : []);
+      for (const [key, value] of Object.entries(extraStores)) mem.set(key, value);
       Object.defineProperty(window, 'localStorage', {
         configurable: true,
         value: {
@@ -83,14 +84,24 @@ function ok(cond, label) {
   const w = dom.window, d = w.document;
 
   ok(errors.length === 0, '无运行时错误' + (errors.length ? '：\n' + errors.join('\n') : ''));
-  ok(w.PythonExercises && w.PythonExercises.exercises.length === 88, '练习场加载 88 题');
+  ok(w.PythonExercises && w.PythonExercises.exercises.length === 117, '练习场加载 117 题');
   ok(typeof w.__wbChapterStats === 'function', '章节练习统计钩子已注册');
   ok(w.__wbChapterStats('ch09').total === 4, 'ch09 有 4 道练习（原先为 0）');
-  ok(w.__wbChapterStats('ch18').total === 2, 'ch18 有 2 道练习（原先为 0）');
+  ok(w.__wbChapterStats('ch18').total === 5, 'ch18 有 5 道练习');
 
   console.log('== 章节学习页 ==');
   ok(d.querySelectorAll('#chapterGuide .cg-step').length === 4, '四步指南渲染');
   ok(/第0?1章/.test(d.querySelector('#noteTitle').textContent), '默认加载第1章');
+  ok(Object.keys(w.eval('LOCAL_WORK') || {}).join() === 'ch10,ch15,ch16,ch17', '本机实操作业覆盖 ch10 / ch15 / ch16 / ch17');
+  ok(d.getElementById('chapterLocalWork').hidden, '没有本机作业的章节隐藏该区块');
+  ok(d.querySelectorAll('.note-side .side-tab').length === 3, '右栏三条标签（视频 / 记忆包 / 笔记）');
+  ok(!d.querySelector('#sidePanelNotes').hidden && d.querySelector('#sidePanelVideos').hidden && d.querySelector('#sidePanelMemory').hidden, '默认只显示笔记面板');
+  d.querySelector('#sideTabVideos').click(); await sleep(30);
+  ok(!d.querySelector('#sidePanelVideos').hidden && d.querySelector('#sidePanelNotes').hidden && d.querySelector('#sidePanelMemory').hidden, '点视频标签只显示视频面板');
+  d.querySelector('#sideTabMemory').click(); await sleep(30);
+  ok(!d.querySelector('#sidePanelMemory').hidden && d.querySelector('#sidePanelVideos').hidden, '点记忆包标签只显示记忆包');
+  d.querySelector('#sideTabNotes').click(); await sleep(30);
+  ok(!d.querySelector('#sidePanelNotes').hidden && d.querySelector('#sidePanelMemory').hidden, '点笔记标签回到笔记面板');
   // 首页建议文案须与「互动课堂为主、视频选学」的现状一致
   const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
   ok(!/看 5 分钟视频/.test(appSrc), '首页建议不再说「看视频」（已改为互动课堂）');
@@ -101,6 +112,8 @@ function ok(cond, label) {
   const items01 = [...d.querySelectorAll('#chapterVideos .cv-item')].map(b => b.textContent);
   ok(items01.length === 13, '第1章视频清单渲染 13 节（P1-13，含选学）');
   ok(items01.some(t => t.includes('P7') && t.includes('HelloWorld')), '第1章含 P7 HelloWorld');
+  ok(items01.some(t => t.includes('本机安装')), '环境安装 / PyCharm 分P标注「本机安装」');
+  ok((d.querySelector('#chapterVideos .cv-setup-note') || {}).textContent?.includes('不装也能学'), '安装类视频有「不装也能学」说明');
   const iframe01 = d.querySelector('#chapterVideos .cv-player iframe');
   ok(iframe01 && iframe01.src.includes('player.bilibili.com') && iframe01.src.includes('page=2'), '页内播放器指向 B 站嵌入页（从 P2 必修开始）');
   d.querySelector('#cvToggle').click();
@@ -136,6 +149,16 @@ function ok(cond, label) {
   d.querySelector('#clTry').click(); await sleep(30);
   ok(!d.querySelector('#clTryPanel').hidden, '改一改面板展开');
   ok(d.querySelector('.cl-try-task').textContent.includes('改一改'), '微任务文案存在');
+  const xpBeforeNoEdit = JSON.parse(w.localStorage.getItem('pystudy.v1') || '{}').xp || 0;
+  d.querySelector('#clTryRun').click(); await sleep(30);
+  ok(d.querySelector('#clTryOut').textContent.includes('先真改一处') &&
+     !d.querySelector('#chapterLesson .cl-dot[data-step="0"]').classList.contains('tried'),
+     '原样运行不算动手，没有铅笔标记');
+  const xpAfterNoEdit = JSON.parse(w.localStorage.getItem('pystudy.v1') || '{}').xp || 0;
+  ok(xpAfterNoEdit === xpBeforeNoEdit, '原样运行不加 XP');
+  ok(w.__wbNormalizeTry('print(1)  # 注释') === w.__wbNormalizeTry('print( 1 )') &&
+     w.__wbNormalizeTry('print(1)') !== w.__wbNormalizeTry('print(2)'),
+     '动手校验忽略空白和注释，但保留真正的代码改动');
   const tryCode = d.querySelector('#clTryCode');
   tryCode.value = 'print("我改过了")';
   tryCode.dispatchEvent(new w.Event('input', { bubbles: true }));
@@ -174,7 +197,8 @@ function ok(cond, label) {
   console.log('== 布局回归：视频展开不压扁笔记区 ==');
   // jsdom 不做真实布局，这里守住修复的源码契约 + DOM 可用性；真实滚动需浏览器目检。
   const styleSrc = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  ok(/\.note-side\s*{[^}]*overflow-y:\s*auto/.test(styleSrc), '笔记/视频右侧面板可滚动（overflow-y: auto）');
+  const designSrc = fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8');
+  ok(/\.side-panel\s*{[^}]*overflow-y:\s*auto/.test(designSrc), '右栏当前面板可滚动（.side-panel overflow-y: auto）');
   ok(/\.note-body\s*{[^}]*min-height:\s*300px/.test(styleSrc), 'note-body 有最小高度，不会被 flex 压到 0');
   d.querySelector('#cvToggle').click(); // 展开视频
   await sleep(50);
@@ -208,6 +232,23 @@ function ok(cond, label) {
   d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(50);
   ok(d.querySelector('#videoTheater').hidden, 'Esc 退出宽屏');
   ok(d.querySelector('#vtFrame').getAttribute('src') === 'about:blank', '退出即停播（不留后台声音）');
+
+  console.log('== 全部笔记 ==');
+  d.querySelector('.tab[data-view="allnotes"]').click(); await sleep(60);
+  ok(d.querySelector('#view-allnotes').classList.contains('active'), '「全部笔记」标签可打开');
+  ok(d.querySelectorAll('#allNotesList .an-card').length === 1, '全部笔记列出写过的章节（1 篇）');
+  ok(d.querySelector('#allNotesList .an-card').textContent.includes('边看边记'), '卡片里直接显示笔记正文');
+  d.querySelector('#allNotesSearch').value = '不存在的关键词';
+  d.querySelector('#allNotesSearch').dispatchEvent(new w.Event('input')); await sleep(30);
+  ok(d.querySelectorAll('#allNotesList .an-card').length === 0 && d.querySelector('#allNotesList .an-empty'), '搜索无结果时显示空状态');
+  d.querySelector('#allNotesSearch').value = 'print';
+  d.querySelector('#allNotesSearch').dispatchEvent(new w.Event('input')); await sleep(30);
+  ok(d.querySelectorAll('#allNotesList .an-card').length === 1, '搜索笔记正文能命中');
+  d.querySelector('#allNotesSearch').value = '';
+  d.querySelector('#allNotesSearch').dispatchEvent(new w.Event('input')); await sleep(30);
+  d.querySelector('#allNotesList [data-open-ch="ch01"]').click(); await sleep(60);
+  ok(d.querySelector('#view-notes').classList.contains('active') && d.querySelector('#noteArea').value.includes('边看边记'), '点「打开这一章」回到章节学习并保留笔记');
+  ok(!d.querySelector('#sidePanelNotes').hidden, '回到章节时右栏停在笔记面板');
 
   console.log('== 布局回归：全宽应用布局（Algo Lab 三栏结构） ==');
   // 2026-11-26 视觉改造契约：视图不再 1180px 居中；章节学习 = 左章节树 / 中央舞台 / 右侧面板
@@ -261,7 +302,7 @@ function ok(cond, label) {
   const themeSrc = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
   ok(!/\.exercise-app\s*{[^}]*overflow:\s*hidden/.test(themeSrc), '练习场容器不再 overflow:hidden 裁掉运行栏');
   ok(/\.exercise-app\s*{[^}]*overflow-y:\s*auto/.test(themeSrc), '练习场容器可纵向滚动');
-  ok(d.querySelectorAll('#exerciseList > *').length === 88, '练习列表渲染 88 题');
+  ok(d.querySelectorAll('#exerciseList > *').length === 117, '练习列表渲染 117 题');
   const api = w.PythonExercises;
   const ex = api.exercises.find(e => e.id === 'own-recursion-fact');
   const res = api.check(ex.id, ex.solution);
@@ -311,16 +352,17 @@ function ok(cond, label) {
   ok(/第0?14章/.test(dom3.window.document.querySelector('#noteTitle').textContent), '续读：新实例回到上次章节 ch14');
   dom3.window.close();
 
-  console.log('== 导航收敛：四个主入口 +「更多」菜单 ==');
+  console.log('== 导航收敛：五个主入口 +「更多」菜单 ==');
   const dom4 = await makeDom('#notes/ch05');
   await sleep(1000);
   const w4 = dom4.window, d4 = w4.document;
   const menu4 = d4.querySelector('#tabMoreMenu'), btn4 = d4.querySelector('#tabMoreBtn');
   const mainViews = [...d4.querySelectorAll('.tabs > .tab[data-view]')].map(t => t.dataset.view);
   const menuViews = [...d4.querySelectorAll('#tabMoreMenu .tab[data-view]')].map(t => t.dataset.view);
-  ok(mainViews.join() === 'dashboard,notes,practice,review', '顶栏常驻 4 个学习入口：首页 / 章节学习 / 练习场 / 复习');
-  ok(menuViews.join() === 'map,path,cheats,pomodoro,env,links,achieve,method', '「更多」里是 8 个「查一查」的功能');
-  ok(d4.querySelectorAll('.tab[data-view]').length === 12, '12 个页签一个不少（仍是 .tab[data-view]）');
+  ok(mainViews.join() === 'dashboard,notes,allnotes,practice,sandbox,review', '顶栏包含六个学习入口（含全部笔记、自由沙盒）');
+  ok(menuViews.join() === 'map,project,path,cheats,pomodoro,env,links,achieve,method', '「更多」包含实战项目等九个入口');
+  const views = mainViews.concat(menuViews);
+  ok(new Set(views).size === 15 && views.every(id => d4.getElementById('view-' + id)), '15 个入口各有独立页面');
   ok(d4.querySelector('.topbar > #tabMoreMenu') !== null, '菜单挂在顶栏下（不在横向滚动的 .tabs 里）');
   ok(menu4.hidden === true && btn4.getAttribute('aria-expanded') === 'false', '菜单默认收起');
   btn4.click(); await sleep(30);
@@ -420,6 +462,172 @@ function ok(cond, label) {
   ok(d.querySelector('#chapterVideos .cv-player .hd-player') === null, '回退后不留高清播放器残壳');
   w.HD.available = false; w.HD.login = false;
   d.querySelector('#cvToggle').click(); await sleep(30);
+
+  console.log('== 实战项目 ==');
+  const projectDom = await makeDom('#project', { welcomeSeen: true });
+  const pw = projectDom.window, pd = pw.document;
+  await new Promise(resolve => pw.addEventListener('load', resolve, { once: true }));
+  const project = pw.eval('PROJECT');
+  const downloads = [];
+  const readDownload = file => new Promise((resolve, reject) => {
+    const reader = new pw.FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file.blob);
+  });
+  pw.URL.createObjectURL = blob => { downloads.push({ blob }); return 'blob:local'; };
+  pw.URL.revokeObjectURL = () => {};
+  pw.HTMLAnchorElement.prototype.click = function () { downloads.at(-1).name = this.download; };
+  pd.querySelectorAll('[data-pj-dl]').forEach(btn => btn.click());
+  ok(downloads.length === 2, '项目两个数据集都能点击下载');
+  for (const [i, ds] of project.datasets.entries()) {
+    const file = downloads[i];
+    if (!file) continue;
+    const text = await readDownload(file);
+    const lines = text.trimEnd().split(/\r?\n/);
+    ok(file.name === ds.name && lines[0] === ds.cols.join(',') && lines.length === ds.sample.length + 1,
+      `${ds.name} 文件名、表头和数据行数正确`);
+  }
+  ok(Array.isArray(project.rubric) && project.rubric.length === 6, '项目带 6 项验收清单');
+  ok(pd.querySelectorAll('.pj-rubric-item').length === project.rubric.length, '验收清单逐项渲染');
+  const firstRubric = pd.querySelector('[data-pj-rubric="run"]');
+  firstRubric.checked = true;
+  firstRubric.dispatchEvent(new pw.Event('change', { bubbles: true }));
+  const progressAfterRubric = JSON.parse(pw.localStorage.getItem('wb-project-progress'));
+  ok(progressAfterRubric[project.id].rubric.run === true, '验收清单勾选写入项目进度');
+  ok(pd.querySelector('[data-pj-rubric-progress]').textContent.trim() === '1 / 6', '验收清单进度即时更新');
+  const go = i => pd.querySelector(`[data-pj-goto="${i}"]`).click();
+  const toggleStep = () => pd.querySelector('[data-pj-done]').click();
+  for (let i = 0; i < project.steps.length; i++) { go(i); toggleStep(); }
+  go(1);
+  const xp = () => JSON.parse(pw.localStorage.getItem(pw.PythonBackup.MAIN_KEY)).xp;
+  const earned = xp();
+  toggleStep();
+  toggleStep();
+  ok(xp() === earned, '取消后再次勾选同一步不重复发奖励');
+  const storedProject = pw.localStorage.getItem('wb-project-progress');
+  const reopened = await makeDom('#project', { welcomeSeen: true }, { 'wb-project-progress': storedProject });
+  await new Promise(resolve => reopened.window.addEventListener('load', resolve, { once: true }));
+  const fresh = reopened.window.document;
+  ok(fresh.querySelectorAll('.pj-dot.is-done').length === project.steps.length, '全部完成后重开仍然显示所有步骤');
+  ok(fresh.querySelector('.pj-dot.is-cur')?.dataset.pjGoto === '1', '重开停在上次查看的步骤');
+  ok(fresh.querySelector('[data-pj-rubric="run"]')?.checked === true, '验收清单勾选重开后保留');
+  reopened.window.close();
+
+  console.log('== 本机实操作业 ==');
+  const localDom = await makeDom('#notes/ch10', { welcomeSeen: true });
+  await new Promise(resolve => localDom.window.addEventListener('load', resolve, { once: true }));
+  const lwWin = localDom.window, lwDoc = lwWin.document;
+  const lwCard = lwDoc.querySelector('#chapterLocalWork .lw');
+  ok(lwDoc.getElementById('chapterLocalWork').hidden === false && lwCard && lwCard.textContent.includes('行数 3，非空 2，字数 13'),
+    'ch10 渲染本机实操作业与应看到的真实输出');
+  const lwBox = lwDoc.getElementById('lwDone');
+  lwBox.checked = true;
+  lwBox.dispatchEvent(new lwWin.Event('change', { bubbles: true }));
+  const lwMain = JSON.parse(lwWin.localStorage.getItem(lwWin.PythonBackup.MAIN_KEY) || '{}');
+  ok(lwMain.localWork && lwMain.localWork.ch10 && lwMain.localWork.ch10.done === true, '勾选本机作业后写入主记录（会进备份）');
+  ok(lwWin.__wbLocalWorkStats().done === 1, '本机作业统计钩子记录完成 1 项');
+  localDom.window.close();
+  console.log('== 备份与沙盒 ==');
+  const changeText = (id, value) => {
+    const field = pd.getElementById(id);
+    field.value = value;
+    field.dispatchEvent(new pw.Event('input', { bubbles: true }));
+  };
+  changeText('sandboxCode', 'print(input())');
+  changeText('sandboxInputs', '刚输入的值');
+  changeText('sbDraftName', '保留的草稿');
+  pd.getElementById('sbDraftSave').click();
+  pd.getElementById('exportBtn').click();
+  const exported = JSON.parse(await readDownload(downloads.at(-1)));
+  ok(exported.stores['wb-sandbox-current'] === 'print(input())' &&
+     exported.stores['wb-sandbox-inputs'] === '刚输入的值' &&
+     exported.stores['wb-sandbox-drafts'][0]?.name === '保留的草稿' &&
+     exported.stores['wb-project-progress'][project.id].done.length === project.steps.length,
+     '输入后立即导出仍带上最新代码、输入、草稿和项目进度');
+  changeText('sandboxCode', 'print("准备被覆盖的旧代码")');
+  changeText('sandboxInputs', '旧输入');
+  const importer = pd.getElementById('importFile');
+  const file = new pw.File([JSON.stringify(exported)], 'backup.json', { type: 'application/json' });
+  Object.defineProperty(importer, 'files', { value: [file] });
+  let message = '';
+  pw.confirm = text => { message = text; return true; };
+  importer.dispatchEvent(new pw.Event('change', { bubbles: true }));
+  for (let i = 0; !message && i < 30; i++) await sleep(20);
+  pw.dispatchEvent(new pw.Event('beforeunload'));
+  ok(message.includes('沙盒') && message.includes('项目'), '覆盖前提示沙盒和项目也会被恢复');
+  ok(pw.localStorage.getItem('wb-sandbox-current') === 'print(input())' &&
+     pw.localStorage.getItem('wb-sandbox-inputs') === '刚输入的值', '导入后刷新时，旧编辑内容不会覆盖刚恢复的代码和输入');
+  const savedStores = Object.fromEntries(Array.from({ length: pw.localStorage.length }, (_, i) => {
+    const key = pw.localStorage.key(i);
+    return [key, pw.localStorage.getItem(key)];
+  }));
+  const imported = await makeDom('#review', null, savedStores);
+  await new Promise(resolve => imported.window.addEventListener('load', resolve, { once: true }));
+  ok(imported.window.document.getElementById('sandboxCode')?.value === 'print(input())' &&
+     imported.window.document.querySelectorAll('.pj-dot.is-done').length === project.steps.length,
+     '用导入的实际存储重新打开页面，项目和沙盒都可续用');
+  const importedDoc = imported.window.document;
+  const flip = () => importedDoc.getElementById('rvReveal').click();
+  flip();
+  importedDoc.querySelector('[data-grade="good"]').click();
+  ok(importedDoc.getElementById('rvBack').hidden && importedDoc.getElementById('rvReveal').textContent === '看答案',
+     '评分后下一张卡恢复为问题正面');
+  const mainAfterReview = JSON.parse(imported.window.localStorage.getItem(imported.window.PythonBackup.MAIN_KEY) || '{}');
+  ok(mainAfterReview.reviewStats && mainAfterReview.reviewStats.good === 1, '复习评分累计写入主记录（会进备份）');
+  ok((importedDoc.getElementById('learningHealth') || {}).textContent?.includes('100%'),
+     '评完复习后首页学习体检立即刷新（不用等重开页面）');
+  flip();
+  ok(!importedDoc.getElementById('rvBack').hidden, '下一张卡点一次就能看到答案');
+  imported.window.close();
+  projectDom.window.close();
+  const emptyDom = await makeDom('#sandbox', { welcomeSeen: true }, { 'wb-sandbox-current': '' });
+  await new Promise(resolve => emptyDom.window.addEventListener('load', resolve, { once: true }));
+  ok(emptyDom.window.document.getElementById('sandboxCode')?.value === '', '已清空的编辑区重开仍为空白');
+  console.log('== 练习与错题复习同步 ==');
+  const exDoc = emptyDom.window.document;
+  const exercise = emptyDom.window.PythonExercises.exercises.find(e => e.id === 'hello');
+  const runExercise = code => {
+    const ed = exDoc.getElementById('exerciseCode');
+    ed.value = code;
+    ed.dispatchEvent(new emptyDom.window.Event('input', { bubbles: true }));
+    exDoc.getElementById('exerciseRun').click();
+  };
+  exDoc.querySelector('[data-ex="hello"]').click();
+  const wrongFront = () => exDoc.getElementById('rvFront').textContent.includes('错题重练');
+  const badge = exDoc.querySelector('[data-review-badge]');
+  runExercise('print(0)');
+  ok(wrongFront() && !badge.hidden && badge.textContent === '1', '错题进入复习时角标立即更新');
+  runExercise(exercise.solution);
+  ok(!wrongFront() && badge.hidden && exDoc.getElementById('wrongBookCount').textContent === '0',
+     '练习场订正后立即移除排队的错题卡');
+  const healthAfterPass = emptyDom.window.__wbExerciseHealth();
+  ok(healthAfterPass.passed === 1 && healthAfterPass.firstTryKnown === 1 && healthAfterPass.firstTryPassed === 0 &&
+     healthAfterPass.hintKnown === 1 && healthAfterPass.hintFree === 1,
+     '学习体检记录首次通过的真实结果：先错后对不算首答，未看提示算无提示');
+  const firstNormal = exDoc.getElementById('rvFront').textContent;
+  runExercise('print(0)');
+  exDoc.getElementById('rvReveal').click();
+  exDoc.querySelector('[data-grade="good"]').click();
+  ok(exDoc.getElementById('rvFront').textContent === firstNormal && !wrongFront() && badge.hidden,
+     '错题评熟了后，紧接着显示第一张普通卡，不跳题');
+  emptyDom.window.close();
+  const largeDom = await makeDom('#sandbox', { welcomeSeen: true }, { 'wb-sandbox-inputs': '学'.repeat(1800000) });
+  const lw = largeDom.window;
+  await new Promise(resolve => lw.addEventListener('load', resolve, { once: true }));
+  let downloaded;
+  lw.URL.createObjectURL = blob => { downloaded = blob; return 'blob:large'; };
+  lw.URL.revokeObjectURL = () => {};
+  lw.HTMLAnchorElement.prototype.click = () => {};
+  lw.document.getElementById('exportBtn').click();
+  const largeInput = lw.document.getElementById('importFile');
+  Object.defineProperty(largeInput, 'files', { value: [new lw.File([downloaded], 'large.json')] });
+  let asked = false;
+  lw.confirm = () => { asked = true; return false; };
+  largeInput.dispatchEvent(new lw.Event('change', { bubbles: true }));
+  for (let i = 0; !asked && i < 30; i++) await sleep(30);
+  ok(downloaded.size > 5 * 1024 * 1024 && asked, '含大量中文的备份能原样导入并进入确认步骤');
+  largeDom.window.close();
 
   ok(errors.length === 0, '全程无运行时错误' + (errors.length ? '：\n' + errors.join('\n') : ''));
   dom.window.close();

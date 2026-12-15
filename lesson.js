@@ -14,6 +14,31 @@
   let replayTimer = null;
   const stopReplay = () => { if (replayTimer) { clearInterval(replayTimer); replayTimer = null; } };
 
+  /* 判断「改一改再跑」是不是真的改了代码：忽略空白和注释，保留字符串内容。
+   * 只改缩进/空格/注释不算动手——防止直接点运行白拿 XP。 */
+  function normalizeTry(src) {
+    const text = String(src == null ? "" : src);
+    let out = "", i = 0, quote = null;
+    while (i < text.length) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === "\\") { out += ch + (text[i + 1] || ""); i += 2; continue; }
+        if (text.startsWith(quote, i)) { out += quote; i += quote.length; quote = null; continue; }
+        out += ch; i++;
+      } else if (ch === "#") {
+        while (i < text.length && text[i] !== "\n") i++;
+      } else if (ch === "\"" || ch === "'") {
+        const triple = text.slice(i, i + 3);
+        if (triple === ch + ch + ch) { quote = triple; out += triple; i += 3; }
+        else { quote = ch; out += ch; i++; }
+      } else if (/\s/.test(ch)) {
+        i++;
+      } else {
+        out += ch; i++;
+      }
+    }
+    return out;
+  }
   function state() {
     store.lessonStep ??= {};   // { chId: 当前步下标 }（续读）
     store.lessonRun ??= {};    // { chId: { 步下标: true } }（跑过 → 复习直接看结果）
@@ -209,9 +234,15 @@
     });
     box.querySelector("#clTryRun").addEventListener("click", () => {
       if (typeof PyExec === "undefined") { toast("解释器还没加载好，稍等一下再点"); return; }
+      const reallyEdited = normalizeTry(tryCode.value) !== normalizeTry(s.code);
       const r = PyExec.run(tryCode.value, { inputs: s.inputs || [] });
       tryOut.hidden = false;
       if (r.ok) {
+        if (!reallyEdited) {
+          tryOut.className = "cl-try-out warn";
+          tryOut.textContent = "先真改一处再跑：改个数字、加一行、换个条件都行（只改空格、缩进或注释不算动手）。";
+          return;
+        }
         tryOut.className = "cl-try-out ok";
         tryOut.textContent = String(r.raw || r.stdout || "（没有输出）").replace(/\n$/, "") + "\n✓ 改得能跑！这段代码现在是你的了。";
         store.lessonTry[chId] ??= {};
@@ -273,6 +304,7 @@
 
   /* 钩子：app.js 的 loadChapter / 指南联动调用 */
   window.__wbRenderLesson = renderLesson;
+  window.__wbNormalizeTry = normalizeTry;
   window.__wbLessonStats = (chId) => {
     const L = lessonOf(chId);
     if (!L) return { total: 0, ran: 0, done: true };

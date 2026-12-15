@@ -2,7 +2,7 @@
 
 /* 黑马程序员《Python 8天从入门到精通》基础篇+进阶篇 章节结构 */
 const CHAPTERS = [
-  { id: "ch01", num: "01", title: "初识 Python 与环境搭建", topics: "Python 简介 · 解释器安装 · PyCharm · Hello World", template: "## 环境搭建记录\n- Python 版本：\n- IDE：\n\n## 第一个程序\n```python\n\n```\n\n## 疑问\n" },
+  { id: "ch01", num: "01", title: "初识 Python 与环境搭建", topics: "Python 简介 · 解释器安装 · PyCharm · Hello World", template: "## 今天跑通的代码\n```python\n\n```\n\n## 我学到的\n- \n\n## 还没弄懂的问题\n- \n" },
   { id: "ch02", num: "02", title: "基础语法", topics: "字面量 · 注释 · 变量 · 数据类型 · 类型转换 · 标识符 · 运算符", template: "## 核心概念\n\n## 代码练习\n```python\n\n```\n\n## 踩坑记录\n\n## 疑问\n" },
   { id: "ch03", num: "03", title: "输入输出与字符串格式化", topics: "print · input · f-string · % 占位符 · format", template: "## 三种格式化对比\n| 写法 | 示例 |\n| --- | --- |\n| f-string |  |\n| % |  |\n| format |  |\n\n## 代码练习\n```python\n\n```\n" },
   { id: "ch04", num: "04", title: "判断语句", topics: "if · if-else · if-elif-else · 嵌套判断 · 缩进", template: "## 语法要点\n\n## 练习：成绩分级 / 猜拳游戏\n```python\n\n```\n\n## 踩坑记录\n" },

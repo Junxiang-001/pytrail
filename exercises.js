@@ -611,7 +611,13 @@
 
     const actual = normOut(run.stdout);
     const expected = normOut(exercise.expected);
-    const outputOk = actual === expected;
+    // 允许多个等价输出（题库里用 accepted 声明）：例如同一结果的不同合法格式。
+    // expected 仍是主答案，diff 和提示都以它为准。
+    const accepted = [expected];
+    if (Array.isArray(exercise.accepted)) {
+      for (const alt of exercise.accepted) accepted.push(normOut(alt));
+    }
+    const outputOk = accepted.includes(actual);
     const missing = [];
 
     if (!outputOk) {
@@ -947,16 +953,52 @@
       </div>`;
     }
 
+    /* 输出不符时，逐字标出差异 + 一句人话说明差在第几行第几个字。
+     * 只说「不一样」会让零基础用户一次次瞎试，所以这里必须定位到字。
+     * 比对用的是判分同一份文本（已过 normOut），口径一致。 */
     function renderDiff(outcome) {
-      const a = outcome.stdout === "" ? "（没有任何输出）" : outcome.stdout;
+      const raw = outcome.stdout;
+      const D = window.PyOutDiff;
+      if (!D) {
+        const a = raw === "" ? "（没有任何输出）" : raw;
+        return `<div class="res-diff">
+          <div class="res-col">
+            <div class="res-col-head">你的程序输出</div>
+            <pre class="res-out${raw === "" ? " is-empty" : ""}">${esc(a)}</pre>
+          </div>
+          <div class="res-col">
+            <div class="res-col-head">题目要求</div>
+            <pre class="res-out">${esc(outcome.expected)}</pre>
+          </div>
+        </div>`;
+      }
+
+      const d = D.analyze(raw, outcome.expected);
+      const renderLine = (segs, mark, no) => {
+        if (!segs) return `<span class="dl is-gap"><i class="dl-no"></i><span class="dl-t"> </span></span>`;
+        const body = segs.map(s => s.t === mark
+          ? `<mark class="dm dm-${s.t}">${esc(D.visible(s.v))}</mark>`
+          : esc(D.visible(s.v))).join("");
+        return `<span class="dl"><i class="dl-no">${no}</i><span class="dl-t">${body || " "}</span></span>`;
+      };
+      const colA = d.rows.map(r => renderLine(r.a, "del", r.aNo)).join("");
+      const colB = d.rows.map(r => renderLine(r.b, "ins", r.bNo)).join("");
+      const notes = d.notes.length
+        ? `<div class="diff-notes">
+            <div class="diff-notes-head">差在哪</div>
+            <ul>${d.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+          </div>`
+        : "";
+
       return `<div class="res-diff">
+        ${notes}
         <div class="res-col">
-          <div class="res-col-head">你的程序输出</div>
-          <pre class="res-out${outcome.stdout === "" ? " is-empty" : ""}">${esc(a)}</pre>
+          <div class="res-col-head">你的程序输出<span class="dm-key dm-del">红＝你写的</span></div>
+          <pre class="res-out diff-code${raw === "" ? " is-empty" : ""}">${raw === "" ? "（没有任何输出）" : colA}</pre>
         </div>
         <div class="res-col">
-          <div class="res-col-head">题目要求</div>
-          <pre class="res-out">${esc(outcome.expected)}</pre>
+          <div class="res-col-head">题目要求<span class="dm-key dm-ins">绿＝题目要的</span></div>
+          <pre class="res-out diff-code">${colB}</pre>
         </div>
       </div>`;
     }
@@ -1043,6 +1085,11 @@
 
       if (outcome.passed) {
         const firstTime = !st.passed;
+        if (firstTime) {
+          // 学习体检只认这两个「结果指标」，不数点击次数。
+          st.firstTryPassed = st.attempts === 1;
+          st.hintsAtFirstPass = st.hintsUsed || 0;
+        }
         st.passed = true;
         st.lastAt = Date.now();
         clearWrong(st);
@@ -1200,8 +1247,12 @@
         return;
       }
       hintBox.hidden = false;
-      hintBox.textContent = `提示 ${Math.min(hintIndex + 1, hints.length)}/${hints.length}：${hints[hintIndex]}`;
-      hintIndex = Math.min(hintIndex + 1, hints.length - 1);
+      const shown = Math.min(hintIndex, hints.length - 1);
+      hintBox.textContent = `提示 ${shown + 1}/${hints.length}：${hints[shown]}`;
+      hintIndex = Math.min(hintIndex + 1, hints.length);
+      const st = state(current.id);
+      st.hintsUsed = Math.max(st.hintsUsed || 0, shown + 1);
+      persist();
     });
 
     /* ---------- 代码评审 ----------
@@ -1275,6 +1326,26 @@
         });
       }
       return stats;
+    };
+    /* 学习体检用的真实结果指标（只读本机记录，不新增追踪）：
+     * 首答 = 这道题第一次提交就通过；无提示 = 首次通过时没点开过提示。
+     * 旧记录没有这两个字段，不猜、不当成失败，单独用 *_known 标注样本量。 */
+    window.__wbExerciseHealth = () => {
+      const rows = Object.values(progress).filter(p => p && typeof p === "object");
+      const passedRows = rows.filter(p => p.passed);
+      const firstTryRows = passedRows.filter(p => typeof p.firstTryPassed === "boolean");
+      const hintRows = passedRows.filter(p => typeof p.hintsAtFirstPass === "number");
+      return {
+        total: EXERCISES.length,
+        attempted: rows.filter(p => (p.attempts || 0) > 0).length,
+        passed: passedRows.length,
+        firstTryKnown: firstTryRows.length,
+        firstTryPassed: firstTryRows.filter(p => p.firstTryPassed).length,
+        hintKnown: hintRows.length,
+        hintFree: hintRows.filter(p => p.hintsAtFirstPass === 0).length,
+        wrong: rows.filter(p => p.inWrongBook === true).length,
+        mastered: passedRows.filter(p => p.mastered === true).length
+      };
     };
 
     renderList();

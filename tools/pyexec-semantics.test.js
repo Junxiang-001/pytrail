@@ -613,6 +613,27 @@ setattr(a, "x", 1)
 print(a.x)`, '1');
 });
 
+test('help 给出常用内建函数的签名和参数说明', () => {
+  const out = run('help(print)\nhelp(len)\nhelp(input)\nhelp(sum)\nhelp(round)');
+  assert.equal(out.error, null);
+  for (const signature of ["print(*args, sep=' ', end='\\n', file=None, flush=False)",
+    "len(obj, /)", "input(prompt='', /)", "sum(iterable, /, start=0)", "round(number, ndigits=None)"]) {
+    assert.ok(out.stdout.includes(signature), signature);
+  }
+  assert.match(out.stdout, /string inserted between values/);
+});
+
+test('sum 补偿浮点累加误差，保留整数精度和 start 参数', () => {
+  assertOutput('print(sum([0.1] * 10))', '1.0');
+  assertOutput('print(sum([1e16, 1, -1e16]))', '1.0');
+  assertOutput('print(sum([1, 1e16, -1e16]))', '0.0');
+  assertOutput('print(sum([2**80, 1]))', '1208925819614629174706177');
+  assertOutput('print(sum([1, 2], start=10))', '13');
+  assertOutput('print(sum([0.1, 0.2], start=0.3))', '0.6');
+  assertError('sum([1], 1, start=2)', 'TypeError');
+  assertError('sum(["a"], "")', 'TypeError');
+});
+
 test('sum / max / min 的结果类型', () => {
   assertOutput('print(sum([1, 2]))\nprint(sum([1.5, 2.5]))\nprint(sum([], 5))', '3\n4.0\n5');
   assertOutput('print(max([1, 2**64, 1.5]))\nprint(min([1, 2**64, 1.5]))', '18446744073709551616\n1');
@@ -629,6 +650,15 @@ test('enumerate / zip / reversed / iter / next', () => {
   assertOutput('print(list(zip([1, 2], [3])))', '[(1, 3)]');
   assertOutput('print(list(reversed("ab")))', `['b', 'a']`);
   assertOutput('it = iter([1, 2])\nprint(next(it))\nprint(next(it))\nprint(next(it, "end"))', '1\n2\nend');
+});
+
+test('字符串按 Unicode 码点计数、遍历、找位置和切片', () => {
+  assertOutput(`s = "🍎苹果"
+print(len(s), s[0], s[-3], s[1:])
+print(s[::-1], list(s))
+print(s.find("苹"), s.rfind("果"), s.index("果"), s.find("梨"))
+print(len(""), ""[:], s.count(""))`, "3 🍎 🍎 苹果\n果苹🍎 ['🍎', '苹', '果']\n1 2 2 -1\n0  4");
+  assertOutput('print(len("👨‍👧"), len("e\u0301"))', '3 2');
 });
 
 test('chr / ord 支持完整的 Unicode 范围', () => {

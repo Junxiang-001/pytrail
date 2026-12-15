@@ -42,6 +42,11 @@ const OPT = {
   ch07: [80],
   ch18: [61, 90, 98, 138],
 };
+/* 「本机安装」标记：讲在电脑上装 Python / PyCharm 的步骤。
+ * 工作台自带浏览器练习环境，这些不是入门前提——标出来，避免和「不用装任何东西」打架。 */
+const LATER = {
+  ch01: [4, 11, 12],
+};
 /* 建议起播页（跳过导学） */
 const START = { ch01: 2 };
 
@@ -69,6 +74,7 @@ for (const [ch, ranges] of Object.entries(RANGES)) {
       if (!src) throw new Error(`主课程缺 P${p}`);
       const item = { p, t: clean(src.part), d: src.duration };
       if ((OPT[ch] || []).includes(p)) item.opt = true;
+      if ((LATER[ch] || []).includes(p)) item.later = true;
       pages.push(item);
     }
   }

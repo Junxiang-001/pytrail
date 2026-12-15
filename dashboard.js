@@ -1,4 +1,4 @@
-﻿/* ================= 仪表盘初始化和更新 ================= */
+/* ================= 仪表盘初始化和更新 ================= */
 function initDashboard() {
   updateDashboard();
   
@@ -44,6 +44,8 @@ function updateDashboard() {
   
   // 更新最近成就
   updateDashboardAchievements();
+  // 更新学习体检（结果指标，样本不足显示 —）
+  updateLearningHealth();
 }
 
 function updateDashboardGreeting() {
@@ -151,4 +153,72 @@ function updateDashboardAchievements() {
       </div>
     `).join('');
   }
+}
+
+/* 学习体检：四个结果指标。样本不足时显示「—」，不拿 0% 冒充成绩。 */
+function updateLearningHealth() {
+  const container = document.getElementById('learningHealth');
+  if (!container) return;
+
+  function rate(numerator, denominator, unit, emptyNote) {
+    if (!denominator || denominator <= 0) {
+      return { value: '—', percent: 0, empty: true, note: emptyNote };
+    }
+    const percent = Math.max(0, Math.min(100, Math.round(numerator / denominator * 100)));
+    return { value: percent + '%', percent, empty: false, note: `${numerator} / ${denominator} ${unit}` };
+  }
+
+  // 练习首答 / 无提示：来自 exercises.js 的只读统计。旧记录缺字段时样本为 0，不猜。
+  const health = typeof window.__wbExerciseHealth === 'function' ? window.__wbExerciseHealth() : null;
+  const firstTry = health
+    ? rate(health.firstTryPassed, health.firstTryKnown, '道首次提交通过', '完成一道练习后开始统计')
+    : rate(0, 0, '', '完成一道练习后开始统计');
+  const noHint = health
+    ? rate(health.hintFree, health.hintKnown, '道首次通过前没看提示', '完成一道练习后开始统计')
+    : rate(0, 0, '', '完成一道练习后开始统计');
+
+  // 复习记住率：来自 review.js 累积的 good / hard / again 评分。
+  const rs = store.reviewStats && typeof store.reviewStats === 'object' ? store.reviewStats : {};
+  const good = Number(rs.good) || 0;
+  const again = Number(rs.again) || 0;
+  const hard = Number(rs.hard) || 0;
+  const review = rate(good, good + again + hard, '次评「记得」', '去复习一张卡评分后开始统计');
+
+  // 课堂动手率：跑过的步骤里，真正改过代码（忽略空白/注释差异）再运行的比例。
+  let ranSteps = 0;
+  let editedSteps = 0;
+  const normalizeTry = typeof window.__wbNormalizeTry === 'function'
+    ? window.__wbNormalizeTry
+    : (src => String(src || '').trim());
+  const chapters = typeof LESSONS !== 'undefined' && Array.isArray(LESSONS) ? LESSONS : [];
+  chapters.forEach(ch => {
+    const steps = Array.isArray(ch.steps) ? ch.steps : [];
+    steps.forEach((step, idx) => {
+      if (!store.lessonRun || !store.lessonRun[ch.id] || !store.lessonRun[ch.id][idx]) return;
+      ranSteps++;
+      const tried = !!(store.lessonTry && store.lessonTry[ch.id] && store.lessonTry[ch.id][idx]);
+      const savedCode = store.lessonTryCode && store.lessonTryCode[ch.id] ? store.lessonTryCode[ch.id][idx] : undefined;
+      if (tried && typeof savedCode === 'string' && normalizeTry(savedCode) !== normalizeTry(step.code)) editedSteps++;
+    });
+  });
+  const handsOn = rate(editedSteps, ranSteps, '步改过后再运行', '去互动课堂运行一步后开始统计');
+
+  const metrics = [
+    Object.assign({ label: '练习首答通过率' }, firstTry),
+    Object.assign({ label: '无提示通过率' }, noHint),
+    Object.assign({ label: '复习记住率' }, review),
+    Object.assign({ label: '课堂动手率' }, handsOn)
+  ];
+
+  // 模板里只有固定文案和计算出的数字，不含用户输入，可以直接用 innerHTML。
+  container.innerHTML = metrics.map(m => `
+    <div class="health-metric${m.empty ? ' is-empty' : ''}">
+      <div class="health-metric-top">
+        <span class="health-label">${m.label}</span>
+        <span class="health-value">${m.value}</span>
+      </div>
+      <div class="health-bar" aria-hidden="true"><span style="width:${m.percent}%"></span></div>
+      <p class="health-note">${m.note}</p>
+    </div>
+  `).join('');
 }
