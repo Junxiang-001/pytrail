@@ -158,11 +158,20 @@ function isInternal(err) {
   return /解释器内部出错了/.test(err) || /Maximum call stack/.test(err);
 }
 
+/* help() 的说明文字会随 CPython 小版本、操作系统和终端宽度换行；逐字对照会把平台差异
+ * 误报成解释器差异。这两条只要求函数签名一致，文本不同记为「文本差异」不计入不一致。 */
+const HELP_SOFT = new Set(['builtin-help', 'builtin-help-common']);
+function helpSignatures(out) {
+  return out.split('\n')
+    .filter(line => /^[A-Za-z_]\w*\(/.test(line))
+    .join('\n');
+}
+
 const args = process.argv.slice(2);
 const showAll = args.includes('--all');
 const only = (args.find(a => a.startsWith('--only=')) || '').slice(7);
 
-let bad = 0, internal = 0, total = 0;
+let bad = 0, internal = 0, textDiff = 0, total = 0;
 const rows = [];
 for (const [name, code] of CASES) {
   if (only && !name.includes(only)) continue;
@@ -177,14 +186,23 @@ for (const [name, code] of CASES) {
     const gotType = (got.err.split(':')[0] || '').trim();
     if (wantType !== gotType) verdict = 'DIFF';
   }
+  if (verdict === 'DIFF' && HELP_SOFT.has(name) && want.ok && got.ok
+      && helpSignatures(want.out) === helpSignatures(got.out)) {
+    verdict = 'TEXT';
+  }
   if (verdict === 'DIFF') bad++;
+  if (verdict === 'TEXT') textDiff++;
   if (isInternal(got.err)) internal++;
   rows.push({ name, verdict, want, got, code });
 }
 
 for (const row of rows) {
   if (!showAll && row.verdict === 'OK') continue;
-  const flag = row.verdict === 'OK' ? '  ok ' : ' DIFF';
+  if (!showAll && row.verdict === 'TEXT') {
+    console.log(` 文本 ${row.name}（函数签名一致；help 文本随平台/版本不同，不计入不一致）`);
+    continue;
+  }
+  const flag = row.verdict === 'OK' ? '  ok ' : (row.verdict === 'TEXT' ? ' TEXT' : ' DIFF');
   console.log(`${flag} ${row.name}`);
   if (row.verdict !== 'OK') {
     console.log(`      code: ${JSON.stringify(row.code)}`);
@@ -193,5 +211,6 @@ for (const row of rows) {
   }
 }
 
-console.log(`\n共 ${total} 条，不一致 ${bad} 条，内部错误 ${internal} 条。`);
+console.log(`\n共 ${total} 条，不一致 ${bad} 条，内部错误 ${internal} 条。`
+  + (textDiff ? `另有 ${textDiff} 条 help 文本差异（签名一致，平台/版本相关，不计入不一致）。` : ''));
 process.exit(bad ? 1 : 0);
