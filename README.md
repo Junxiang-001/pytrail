@@ -73,7 +73,7 @@ node tools/bank-verify.js             # 扩展题库参考答案 / 初始代码 
 界面测试使用 jsdom，只装在 `research/node_modules`，不进应用：
 
 ```bash
-npm install --prefix research   # 仅首次需要
+npm --prefix research install   # 仅首次需要
 node research/smoke.cjs
 ```
 

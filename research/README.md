@@ -5,7 +5,7 @@
 ## 保留的文件
 
 - `lessons-drafts/part0.json` … `part4.json`：课堂内容的源草稿。改课堂内容后运行 `node tools/build-lessons.js` 生成根目录 `data-lessons.js`，再跑 `node tools/check-lessons.cjs`（加 `--python` 可对照真实 CPython）。
-- `smoke.cjs`：jsdom 页面冒烟测试。先 `npm install --prefix research`，再 `node research/smoke.cjs`。
+- `smoke.cjs`：jsdom 页面冒烟测试。先 `npm --prefix research install`，再 `node research/smoke.cjs`。
 - `*-pagelist.json`：从 Bilibili 公开接口取得的视频分 P 元数据，供 `tools/build-videos.js` 重新生成 `data-videos.js` 的章节映射；仅含标题、BV 号、分 P 信息，不含任何登录 Cookie 或视频内容。
 - `2026-11-26-bilibili-hd.md`：高清取流方案调研记录（示例凭据均为占位，不含真实 Cookie）。
 - `package.json` / `pnpm-lock.yaml`：冒烟测试的开发期依赖（仅 jsdom），不随应用发布。

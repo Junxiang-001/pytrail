@@ -16,7 +16,7 @@
 
 ```bash
 node --test
-npm install --prefix research
+npm --prefix research install
 node research/smoke.cjs
 # 以下需要真实 Python（PowerShell 用 $env:REAL_PY = "python"；bash 用 REAL_PY=python）
 node tools/oracle.cjs

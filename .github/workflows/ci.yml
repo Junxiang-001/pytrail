@@ -20,13 +20,13 @@ jobs:
     env:
       REAL_PY: python
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -37,7 +37,8 @@ jobs:
         run: node --test
 
       - name: Install smoke-test dependency
-        run: npm install --prefix research --no-audit --no-fund
+        working-directory: research
+        run: npm install --no-audit --no-fund
 
       - name: Page smoke tests
         run: node research/smoke.cjs
