@@ -7,7 +7,7 @@
 - Windows，Node.js **v24.16.0**
 - Python **3.14.5**（sqlite3 3.50.4，pandas 2.3.3，openpyxl 3.1.5，matplotlib 3.10.9）
 - 真实 Chrome **158.0.8127.37**（页面 E2E）
-- 路径 `python` 解析到 `C:\Python314\python.exe`；跨平台 CI 使用 Node 22 + Python 3.12 并设置 `REAL_PY=python`
+- 路径 `python` 解析到 `C:\Python314\python.exe`；跨平台 CI 使用 Node 22 + Python 3.14 并设置 `REAL_PY=python`
 
 ## 自动化校验
 

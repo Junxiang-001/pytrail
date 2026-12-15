@@ -12,7 +12,7 @@
 
 ## 本地检查
 
-需要 Node.js 22+（测试用到内置 `node:test`）。涉及真实 Python 的检查还需要 Python 3.12+，并安装 `pandas`、`openpyxl`、`matplotlib`。
+需要 Node.js 22+（测试用到内置 `node:test`）。涉及真实 Python 的检查以 **Python 3.14** 为对照基线（3.12/3.13 的 `sum()` 混合 int/float 补偿行为不同，会出现 1 条对照差异），并安装 `pandas`、`openpyxl`、`matplotlib`。
 
 ```bash
 node --test
