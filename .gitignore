@@ -6,6 +6,7 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+*.lnk
 
 # DSH 与技能运行状态（非项目源码）
 .dsh-project-memory/
@@ -19,17 +20,18 @@ __pycache__/
 # 高清助手的账号凭据（SESSDATA）：只存本机，绝不提交
 tools/hd-cookie.txt
 
+# 本机自动保存的学习记录（学习进度.json 与 笔记/*.md）：含个人笔记，只留本机
+学习记录/
+
 # research/ 调研区：默认忽略，仅保留可复现的源数据与脚本
-# （排除包管理缓存、第三方 App 抓取 bundle、渲染快照等非项目源码）
+# （排除包管理缓存、第三方 App 抓取物、渲染快照等非项目源码）
 research/*
 !research/lessons-drafts/
 !research/smoke.cjs
 !research/package.json
 !research/pnpm-lock.yaml
 !research/*-pagelist.json
-!research/algolab-courses.json
-!research/algolab-全课程报告.md
-!research/*.mjs
 !research/probe-limits*.cjs
 !research/check-bank.js
 !research/2026-11-26-bilibili-hd.md
+!research/README.md

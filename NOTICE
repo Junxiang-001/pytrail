@@ -1,0 +1,19 @@
+Python 学习工作台（pytrail）
+Copyright (c) 2026 Junxiang-001
+
+本仓库以 MIT License 发布（见 LICENSE）。以下第三方内容不适用 MIT License，按其各自许可使用。
+
+## MBPP 数据集
+- 内容：tools/mbpp/sanitized-mbpp.json 与 tools/mbpp/passing.json 保存的 MBPP（Mostly Basic Python Problems）题目子集；exercises-bank.js 中部分练习题改编自该数据集（筛选、中文翻译、改写测试/提示/参考答案，并补充结构检查）。
+- 来源：Google Research，Austin et al., "Program Synthesis with Large Language Models" (2021), arXiv:2108.07732；数据集页面 https://huggingface.co/datasets/google-research-datasets/mbpp
+- 许可：Creative Commons Attribution 4.0 International (CC BY 4.0)，https://creativecommons.org/licenses/by/4.0/
+- 改动说明：本项目对原始英文题目做了筛选、翻译与改写，并生成配套学习内容；这些改动不代表原作者认可本项目。
+
+## Bilibili 视频元数据
+- 内容：research/*-pagelist.json 与 data-videos.js 中的视频标题、BV 号、分P 列表与章节映射，来自公开页面信息，仅用于定位和打开原视频。
+- 相关权利归 Bilibili 及原视频作者（如黑马程序员《零基础财务 Python》）所有。本仓库不包含也不转存视频、音频或字幕文件；视频播放通过 Bilibili 官方嵌入或取流地址进行，受平台条款约束。
+
+## 开发期依赖
+- research/node_modules 仅用于本地与 CI 的冒烟测试，不属于运行时依赖，也不随应用发布。jsdom 等依赖按其各自许可授权，详见各包 LICENSE。
+
+应用本身不包含任何第三方 JavaScript 运行时库。

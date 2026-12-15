@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.os }} / Python 3.12
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      REAL_PY: python
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python check dependencies
+        run: python -m pip install --disable-pip-version-check pandas openpyxl matplotlib
+
+      - name: Node unit and regression tests
+        run: node --test
+
+      - name: Install smoke-test dependency
+        run: npm install --prefix research --no-audit --no-fund
+
+      - name: Page smoke tests
+        run: node research/smoke.cjs
+
+      - name: Interpreter oracle (CPython)
+        run: node tools/oracle.cjs
+
+      - name: Lesson examples against CPython
+        run: node tools/check-lessons.cjs --python
+
+      - name: Project verification
+        run: node tools/verify-project.cjs
+
+      - name: Local workstation tasks against real Python
+        run: node tools/check-localwork.cjs
+
+      - name: Code-review dataset check
+        run: node tools/check-reviews.cjs
+
+      - name: Exercise bank and reference answers
+        run: node tools/bank-verify.js
+
+      - name: Project data consistency check
+        run: node tools/check-project.cjs
