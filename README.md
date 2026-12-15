@@ -49,7 +49,7 @@
 
 ## 怎么跑测试与校验
 
-需要 Node.js 22+（测试用到内置 `node:test`）。运行应用本身不需要 Node。涉及真实 Python 的校验需要 Python 3.12+，并安装 `pandas`、`openpyxl`、`matplotlib`。
+需要 Node.js 22+（测试用到内置 `node:test`）。运行应用本身不需要 Node。涉及真实 Python 的校验以 **Python 3.14** 为对照基线，并安装 `pandas`、`openpyxl`、`matplotlib`。更低版本（3.12/3.13）在 `sum()` 的混合 int/float 补偿求和等极少数细节上可能与浏览器解释器不同。
 
 ```bash
 node --test
@@ -67,13 +67,13 @@ node tools/bank-verify.js             # 扩展题库参考答案 / 初始代码 
 
 - `node --test`：**184 项，183 通过，0 失败，1 跳过**。唯一跳过项是可选的真实 B 站取流集成测试（`HD_LIVE=1` 时才运行）。
 - `node research/smoke.cjs`：用 jsdom 加载真实 `index.html` 并执行页面脚本，**182 项断言**，覆盖首页、课堂、练习、复习、项目、本机作业、备份恢复、错题同步、大字/深色与无障碍状态、学习体检联动等。
-- 以上 Python 校验在 Python 3.14.5 下全部通过：115 条解释器对照零差异、18 章课堂示例逐字一致、实战项目输出与产物一致、4 个本机作业全部通过。
-- CI（`.github/workflows/ci.yml`）在 Ubuntu 与 Windows 上使用 Node 22 + Python 3.12 跑完整套检查。
+- 以上 Python 校验在 Python 3.14.5 下全部通过：115 条解释器对照无不一致（`help()` 文本随平台/版本换行变化，只校验函数签名一致；本机基线无文本差异）、18 章课堂示例逐字一致、实战项目输出与产物一致、4 个本机作业全部通过。
+- CI（`.github/workflows/ci.yml`）在 Ubuntu 与 Windows 上使用 Node 22 + Python 3.14 跑完整套检查。
 
 界面测试使用 jsdom，只装在 `research/node_modules`，不进应用：
 
 ```bash
-npm install --prefix research   # 仅首次需要
+npm --prefix research install   # 仅首次需要
 node research/smoke.cjs
 ```
 
@@ -89,7 +89,7 @@ node tools/exercise-snapshot.cjs --check                          # 检查已有
 
 ## 解释器支持边界（诚实清单）
 
-`pyexec.js` 是自研的 Python 子集解释器，不使用 `eval` / `Function`，不是 CPython 的安全沙箱。它明确标注版本为「3.12（浏览器子集）」，不支持的特性给出中文降级提示，而不是假装成功：
+`pyexec.js` 是自研的 Python 子集解释器，不使用 `eval` / `Function`，不是 CPython 的安全沙箱。它明确标注版本为「3.14（浏览器子集）」，不支持的特性给出中文降级提示，而不是假装成功：
 
 - **支持**：整数（BigInt，精确大整数）、浮点、`bytes`、列表/元组/字典/集合、字符串与 f-string（含 `!r`/`!s`/格式说明符）、函数与默认参数、闭包、递归、类、继承、`super()`、`@classmethod`/`@staticmethod`/`property`、装饰器、`try`/`except`/`else`/`finally`、`raise`、`with`、模块 `math`/`random`/`json`/`time`、`sorted`/`lambda` 等常用内建。
 - **不支持**：真实文件读写、`re`、`sqlite3`、`yield` 生成器、线程、`async/await`、`match` 等新语法与第三方库。

@@ -7,7 +7,7 @@
 - Windows，Node.js **v24.16.0**
 - Python **3.14.5**（sqlite3 3.50.4，pandas 2.3.3，openpyxl 3.1.5，matplotlib 3.10.9）
 - 真实 Chrome **158.0.8127.37**（页面 E2E）
-- 路径 `python` 解析到 `C:\Python314\python.exe`；跨平台 CI 使用 Node 22 + Python 3.12 并设置 `REAL_PY=python`
+- 路径 `python` 解析到 `C:\Python314\python.exe`；跨平台 CI 使用 Node 22 + Python 3.14 并设置 `REAL_PY=python`
 
 ## 自动化校验
 
@@ -16,6 +16,7 @@
 | `node --test` | **184 项：183 通过，0 失败，1 跳过**（跳过项为可选的真实 B 站取流集成测试，仅 `HD_LIVE=1` 时运行；耗时约 3.2s） |
 | `node research/smoke.cjs` | **182 项断言全部通过**（jsdom 加载 `index.html` 并执行页面脚本） |
 | `node tools/oracle.cjs` | 115 条对照用例，**不一致 0，内部错误 0**（对照 CPython 3.14.5） |
+| `node tools/oracle.cjs` | 115 条对照用例，**不一致 0，内部错误 0**（对照 CPython 3.14.5；`help()` 文本随平台/版本换行变化，只校验函数签名一致） |
 | `node tools/check-lessons.cjs --python` | 校验通过：**18 章 / 93 步 / 76 个预测问答**，浏览器解释器与本机 Python 运行成功且输出逐字一致 |
 | `node tools/verify-project.cjs` | 全部通过：**7 步**代码真实运行、输出逐字一致、4 种差异都能找出、Excel 已导出 |
 | `node tools/check-localwork.cjs` | 全部通过：**4 个本机作业**真实运行、输出与产物一致（`report.txt` 31 B、`phones.txt` 26 B、`practice.db` 8192 B + `totals.txt` 35 B、`sales.png` 33818 B） |
@@ -24,6 +25,11 @@
 | `node tools/check-project.cjs` | 项目数据校验通过：**7 步 / 2 个数据集**，每步 why 与 sample 数据一致 |
 
 `node --test` 覆盖：备份/恢复与 16 MB 上限、117 道练习与参考答案、复习 58 张卡片排期与复习统计、18 章视频映射、互动课堂（93 步代码运行 + 输出逐字一致 + 预测问答合法 + 真改校验 + 原样运行不加 XP）、解释器语法回归与语义（BigInt、Unicode、字节、装饰器、异常继承、`with`、`super()` 等）、执行轨迹、错题→复习卡桥接、本机实操作业（真实 Python）、代码评审数据、项目结构、学习体检与首答/无提示记录、高清助手参数校验/缓存/Cookie 解析。
+
+## GitHub Actions CI
+
+- run `49484982435`（commit `83be46c`，2026-12-15）：Ubuntu 与 Windows 两个 job **全部步骤通过**（Node 22 + Python 3.14，`actions/checkout@v7`、`actions/setup-node@v7`、`actions/setup-python@v7`），覆盖 `node --test`、页面冒烟、oracle、课堂示例、实战项目、本机作业、代码评审、题库与项目数据校验。
+- 首次 CI 排障记录：① `npm install --prefix research` 在 runner 上解析到仓库根导致 ENOENT，改为 `working-directory: research`；② CPython 3.12 的 `sum()` 对混合 int/float 不做补偿，与 3.14 的浏览器解释器输出不同，项目统一以 Python 3.14 为基线（README 与 CI 同步）；③ `help()` 文本随平台/终端宽度不同，oracle 仅在函数签名一致时把文本差异单独计数，不计入不一致。
 
 ## 真实浏览器 E2E（Chrome，`file://`）
 

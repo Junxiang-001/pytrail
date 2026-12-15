@@ -4145,7 +4145,7 @@
       if (typeof total === "string" || total instanceof PyBytes) {
         raise("TypeError", "sum() 不能拼接字符串或 bytes，拼接文字请用 join()。", line);
       }
-      // 和 Python 3.12+ 一样，整数阶段保持精确。转成浮点后，另存每次加法舍入掉的低位。
+      // 按 Python 3.14 的基线：整数阶段保持精确，转成浮点后另存每次加法舍入掉的低位（纯浮点在 3.12 起、混合 int/float 在 3.14 起补偿）。
       let correction = 0;
       for (const x of iterate(a[0], line)) {
         if (!isFloat(total) || !isNum(x)) {
@@ -4671,7 +4671,7 @@
 
   const api = Object.freeze({
     run,
-    PY_VERSION: "3.12（浏览器子集）",
+    PY_VERSION: "3.14（浏览器子集）",
     /* 能力清单：前端用它判断「练习场能不能跑」，避免把跑不了的写法教给学员 */
     CAPABILITIES: Object.freeze({
       exactInt: true,
